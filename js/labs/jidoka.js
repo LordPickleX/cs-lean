@@ -226,16 +226,79 @@ const CAUSES = [
   { t: "Personnel pas assez formé", a: "mo" },
 ];
 
+// Étape 2 : chaque remarque est creusée par des « pourquoi » successifs jusqu'à une cause racine sur laquelle agir.
+// Pièges : k = "blame" (un coupable), "sol" (une solution), "fatal" (une fatalité), "off" (n'explique pas le niveau précédent).
+const ROOTS = {
+  standard: { l: "Pas de standard de travail", act: "Écrire les modes opératoires et les règles (stockage, conditionnement, documents) avec l'atelier, et les revoir à chaque changement." },
+  maint: { l: "Pas de maintenance préventive", act: "Plan de maintenance préventive, et maintenance de premier niveau (nettoyage, inspection) confiée aux exploitants : la TPM." },
+  achats: { l: "Pas de cahier des charges à l'achat", act: "Spécifier matières et équipements à l'achat, qualifier les fournisseurs et contrôler à réception." },
+  forma: { l: "Pas de plan de formation", act: "Plan de formation et d'accueil des nouveaux, matrice des compétences tenue à jour." },
+};
+const TRAPS = {
+  blame: "On cherche un fait, pas un coupable : accuser quelqu'un arrête l'analyse et braque l'équipe.",
+  sol: "C'est une solution, pas une cause. On ne propose une action qu'une fois la cause racine trouvée.",
+  fatal: "C'est une fatalité : on ne peut pas agir dessus. Continue à demander « pourquoi » jusqu'à une cause maîtrisable.",
+  off: "Cela n'explique pas le niveau précédent : le test du « donc » ne fonctionne pas.",
+};
+const CHAINS = {
+  "Glycérine de qualité insuffisante": { r: "achats", lv: [
+    ["Un nouveau fournisseur a été retenu sans essai préalable", ["Les opérateurs ne vérifient pas la glycérine", "blame"], ["Il faut changer de fournisseur", "sol"]],
+    ["Les achats n'ont aucun cahier des charges pour la glycérine", ["Le fournisseur est malhonnête", "blame"], ["Les clients sont plus exigeants qu'avant", "off"]]] },
+  "Deux qualités d'essence pour parfumer": { r: "standard", lv: [
+    ["Les deux essences sont rangées au même endroit, sans repère", ["Le parfum plaît moins aux clients", "off"], ["Il faut n'acheter qu'une seule essence", "sol"]],
+    ["Aucune règle ne fixe quelle essence utiliser ni où la ranger", ["Le magasinier est distrait", "blame"], ["Les essences se vendent par lots", "off"]]] },
+  "Étiquettes qui ne collent pas": { r: "achats", lv: [
+    ["La colle ne tient pas sur un savon encore humide", ["Les clients décollent les étiquettes", "off"], ["Il faut ajouter un ruban adhésif", "sol"]],
+    ["Les étiquettes ont été achetées sans préciser le support à étiqueter", ["Le fournisseur d'étiquettes travaille mal", "blame"], ["L'humidité, on n'y peut rien", "fatal"]]] },
+  "Sachets d'emballage souvent abîmés": { r: "standard", lv: [
+    ["Les sachets sont écrasés pendant le stockage", ["Les clients ouvrent mal les sachets", "off"], ["Il faut des sachets plus épais", "sol"]],
+    ["Aucune règle de stockage ni de manutention des emballages", ["Les caristes sont brutaux", "blame"], ["Le carton est un matériau fragile", "fatal"]]] },
+  "Mise en sachet trop longue": { r: "standard", lv: [
+    ["Chaque opérateur s'y prend à sa façon", ["Les opérateurs sont lents", "blame"], ["Il faut embaucher une personne de plus", "sol"]],
+    ["Il n'existe aucun mode opératoire pour la mise en sachet", ["Les intérimaires ne veulent pas bien faire", "blame"], ["Les commandes sont plus grosses en fin de mois", "off"]]] },
+  "Empaquetage trop complexe": { r: "standard", lv: [
+    ["Le paquet a été dessiné sans consulter l'atelier", ["Les opérateurs se plaignent toujours", "blame"], ["Il faut un robot d'emballage", "sol"]],
+    ["Aucune règle n'impose de valider un nouveau conditionnement avec la production", ["Le service marketing ne connaît rien à l'usine", "blame"], ["Les clients aiment les beaux paquets", "off"]]] },
+  "Étiquettes sans la composition des produits": { r: "standard", lv: [
+    ["Le modèle d'étiquette n'a pas suivi le changement de recette", ["Les clients ne lisent pas les étiquettes", "off"], ["Il faut joindre une notice", "sol"]],
+    ["Aucune procédure ne prévoit de mettre à jour les documents lors d'un changement", ["Le graphiste a oublié", "blame"], ["L'imprimante est ancienne", "off"]]] },
+  "Températures trop hautes dans l'atelier": { r: "maint", lv: [
+    ["La climatisation est en panne depuis des semaines", ["C'est l'été", "fatal"], ["Il faut ouvrir les fenêtres", "sol"]],
+    ["Les équipements ne sont réparés que lorsqu'ils tombent en panne", ["Le technicien ne fait pas son travail", "blame"], ["Le bâtiment est ancien", "fatal"]]] },
+  "Portes de l'atelier qui ne ferment pas": { r: "maint", lv: [
+    ["Les ferme-portes cassés ne sont jamais remplacés", ["Le personnel laisse les portes ouvertes exprès", "blame"], ["Il faut installer des rideaux à lanières", "sol"]],
+    ["Personne n'inspecte ni n'entretient régulièrement les installations", ["Les portes sont de mauvaise qualité", "off"], ["Les livreurs claquent les portes", "blame"]]] },
+  "Manque de ventilation dans les locaux": { r: "forma", lv: [
+    ["La ventilation existante est en panne", ["Les locaux sont trop petits", "off"], ["Il faut acheter des ventilateurs", "sol"]],
+    ["Personne n'est formé à la maintenance de la ventilation", ["La ventilation est de mauvaise marque", "off"], ["Les opérateurs se plaignent trop", "blame"]]] },
+  "Caisses de stockage inadaptées": { r: "achats", lv: [
+    ["Les caisses ont été choisies sans tenir compte des produits à stocker", ["Les caristes les remplissent mal", "blame"], ["Il faut acheter de nouvelles caisses", "sol"]],
+    ["Aucun cahier des charges n'est établi pour acheter les équipements", ["Le budget est toujours trop serré", "fatal"], ["Les caisses viennent d'un autre site", "off"]]] },
+  "Machine à ébavurer en panne": { r: "maint", lv: [
+    ["Les pièces d'usure ne sont jamais changées", ["La machine est vieille", "fatal"], ["Il faut acheter une machine neuve", "sol"]],
+    ["Il n'existe aucun plan de maintenance préventive", ["L'opérateur force la machine", "blame"], ["Les savons sont trop durs", "off"]]] },
+  "Machines de production mal nettoyées": { r: "maint", lv: [
+    ["Le nettoyage n'est fait que « quand on a le temps »", ["Les opérateurs sont négligents", "blame"], ["Il faut une entreprise de nettoyage", "sol"]],
+    ["Le nettoyage et l'inspection ne sont pas confiés aux exploitants dans leur temps de travail", ["Le savon salit forcément", "fatal"], ["Les machines sont mal conçues", "off"]]] },
+  "Absentéisme, recours à l'intérim": { r: "forma", lv: [
+    ["Les intérimaires prennent un poste sans accueil ni formation", ["Les gens ne veulent plus travailler", "blame"], ["Il faut sanctionner les absences", "sol"]],
+    ["Il n'existe aucun plan d'accueil et de formation des nouveaux", ["L'agence d'intérim envoie de mauvais profils", "blame"], ["Il y a trop de commandes", "off"]]] },
+  "Personnel pas assez formé": { r: "forma", lv: [
+    ["Les formations sont reportées faute de temps", ["Le personnel ne veut pas apprendre", "blame"], ["Il faut un module de formation en ligne", "sol"]],
+    ["Aucun plan de formation ni suivi des compétences n'existe", ["Les chefs d'équipe ne s'en occupent pas", "blame"], ["La production passe avant tout", "fatal"]]] },
+};
+
 function fishbone(byM) {
-  const W = 960, H = 380, spineY = 190, headX = 830;
+  const W = 960, H = 380, spineY = 190, headX = 808, bodyR = 898;
+  // Tête : flèche à corps rectangulaire, le texte tient dans le corps et reste centré.
   let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Diagramme d'Ishikawa">
     <path d="M30 ${spineY}H${headX}" stroke="var(--slate)" stroke-width="4"/>
-    <path d="M${headX} ${spineY - 34}L${W - 10} ${spineY}L${headX} ${spineY + 34}Z" fill="var(--waste)"/>
-    <text x="${headX + 52}" y="${spineY - 4}" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">Retours</text>
-    <text x="${headX + 52}" y="${spineY + 12}" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">en hausse</text>`;
+    <path d="M${headX} ${spineY - 32}H${bodyR}L${W - 8} ${spineY}L${bodyR} ${spineY + 32}H${headX}Z" fill="var(--waste)" stroke-linejoin="round"/>
+    <text x="${(headX + bodyR) / 2 + 6}" y="${spineY - 4}" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">Retours</text>
+    <text x="${(headX + bodyR) / 2 + 6}" y="${spineY + 13}" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">en hausse</text>`;
   const tops = MS.filter((m) => m.top), bots = MS.filter((m) => !m.top);
   const place = (m, i, top) => {
-    const xEnd = 335 + i * 235, xStart = xEnd - 110;
+    const xEnd = 318 + i * 230, xStart = xEnd - 110;
     const y0 = top ? 30 : H - 30;
     s += `<path d="M${xStart} ${y0}L${xEnd} ${spineY}" stroke="var(--slate)" stroke-width="2.5"/>
       <rect x="${xStart - 60}" y="${top ? y0 - 24 : y0 + 4}" width="120" height="22" rx="11" fill="var(--slate)"/>
@@ -270,8 +333,10 @@ export function mountIshikawa(root) {
   const ans = {};
   root.innerHTML = `
     <div class="lab-head"><span class="tag">Exercice</span><h3>Ishikawa : une savonnerie reçoit de plus en plus de retours</h3></div>
-    <p class="muted">Une enquête auprès des clients et du personnel a fait ressortir 15 causes. Range chacune dans un des 5M :
-    le diagramme se remplit au fur et à mesure. Puis vérifie avec le corrigé proposé.</p>
+    <p class="muted">Une enquête auprès des clients et du personnel a fait ressortir 15 remarques. Trois étapes : les <strong>classer</strong> dans les 5M,
+    <strong>creuser</strong> chacune avec les 5 pourquoi jusqu'à sa cause racine, puis <strong>prioriser</strong> les causes racines.</p>
+    <h4 class="ik-step"><span>1</span>Classer les remarques dans les 5M</h4>
+    <p class="muted" style="margin-top:0">Le diagramme se remplit au fur et à mesure. Puis vérifie avec le corrigé proposé.</p>
     <div class="scene-wrap" data-fish style="margin-bottom:14px"></div>
     <div class="sorter">
       ${items.map((c, i) => `<div class="sort-item" data-i="${i}"><span class="txt">${esc(c.t)}</span>
@@ -279,7 +344,19 @@ export function mountIshikawa(root) {
     </div>
     <div class="lab-controls"><button class="btn btn-primary" data-check disabled>Vérifier</button><span class="mono" data-score></span></div>
     <div class="callout slate" data-note hidden><p><strong>Le classement se discute :</strong> l'important est l'argumentation (une étiquette sans composition
-    peut aussi relever de la matière). Une cause citée par plusieurs équipes devient une branche prioritaire. Sur chaque branche, on demande ensuite « pourquoi ? ».</p></div>`;
+    peut aussi relever de la matière). Une cause citée par plusieurs équipes devient une branche prioritaire. Sur chaque branche, on demande ensuite « pourquoi ? ».</p></div>
+    <div data-step2 hidden>
+      <h4 class="ik-step"><span>2</span>Creuser chaque remarque : les 5 pourquoi</h4>
+      <p class="muted" style="margin-top:0">Une remarque n'est souvent qu'un symptôme. Pour chacune, choisis la réponse qui explique vraiment le niveau précédent.
+      Méfie-toi des pièges : un coupable, une solution déguisée en cause, une fatalité. On s'arrête sur une cause sur laquelle on peut agir durablement :
+      ici, dès le 3ᵉ niveau.</p>
+      <div class="iw-nav" data-iwnav></div>
+      <div class="iw-card" data-iwcard></div>
+    </div>
+    <div data-step3 hidden>
+      <h4 class="ik-step"><span>3</span>Prioriser : des remarques aux causes racines</h4>
+      <div data-synth></div>
+    </div>`;
   const fish = root.querySelector("[data-fish]");
   let lastChecked = false;
   const draw = (checked) => {
@@ -309,6 +386,84 @@ export function mountIshikawa(root) {
     root.querySelector("[data-score]").textContent = `${ok} / ${items.length} comme le corrigé`;
     root.querySelector("[data-note]").hidden = false;
     draw(true);
+    if (root.querySelector("[data-step2]").hidden) {
+      root.querySelector("[data-step2]").hidden = false;
+      renderWhy();
+    }
   });
   draw(false);
+
+  /* ----- Étape 2 : les 5 pourquoi sur chaque remarque (dans l'ordre du corrigé) ----- */
+  const ORDER = CAUSES.map((c) => c.t);
+  const mOf = (t) => MS.find((m) => m.v === CAUSES.find((c) => c.t === t).a);
+  const st = Object.fromEntries(ORDER.map((t) => [t, { lvl: 0, opts: null, wrong: new Set(), errs: 0, fb: "" }]));
+  let cur = 0;
+  const done = (t) => st[t].lvl >= CHAINS[t].lv.length;
+  const optsFor = (t) => {
+    const S = st[t];
+    if (!S.opts) { const [good, ...bad] = CHAINS[t].lv[S.lvl]; S.opts = shuffle([{ t: good, ok: true }, ...bad.map(([x, k]) => ({ t: x, k }))]); }
+    return S.opts;
+  };
+  function renderWhy() {
+    const t = ORDER[cur], C = CHAINS[t], S = st[t], m = mOf(t);
+    root.querySelector("[data-iwnav]").innerHTML = ORDER.map((x, i) => `<button class="iw-dot${done(x) ? " done" : ""}${i === cur ? " cur" : ""}" data-go="${i}"
+      aria-label="Remarque ${i + 1}${done(x) ? " (cause racine trouvée)" : ""}" aria-current="${i === cur}">${done(x) ? "✓" : i + 1}</button>`).join("");
+    const chain = [t, ...C.lv.slice(0, S.lvl).map((l) => l[0])];
+    const fin = done(t);
+    root.querySelector("[data-iwcard]").innerHTML = `
+      <div class="iw-head"><span class="fv-m">${m.l}</span><span class="muted">Remarque ${cur + 1} / ${ORDER.length}</span></div>
+      <ol class="iw-chain">${chain.map((x, i) => `<li class="${i === 0 ? "sym" : ""}${fin && i === chain.length - 1 ? " root" : ""}">
+        <span class="iw-lvl">${i === 0 ? "Remarque" : fin && i === chain.length - 1 ? "Cause racine" : `Pourquoi n° ${i}`}</span>${esc(x)}</li>`).join("")}</ol>
+      ${fin ? `
+        <div class="card info reveal" style="margin-top:10px"><p style="margin:0"><strong>Test du « donc » :</strong> ${[...chain].reverse().map((x, i) => esc(i ? x.charAt(0).toLowerCase() + x.slice(1) : x)).join(" <strong>donc</strong> ")}.</p>
+        <p style="margin:8px 0 0"><strong>Contre-mesure :</strong> ${ROOTS[C.r].act}</p>
+        ${S.errs ? `<p class="muted" style="margin:6px 0 0">${S.errs} mauvaise${S.errs > 1 ? "s" : ""} réponse${S.errs > 1 ? "s" : ""} avant de trouver la chaîne.</p>` : `<p class="muted" style="margin:6px 0 0">Sans faute !</p>`}</div>
+        <div class="lab-controls">${ORDER.some((x) => !done(x)) ? `<button class="btn btn-primary" data-nextc>Remarque suivante →</button>` : ""}</div>`
+      : `
+        <p class="iw-q"><strong>Pourquoi ?</strong> « ${esc(chain[chain.length - 1])} » : choisis la cause (1 réponse).</p>
+        <div class="iw-opts">${optsFor(t).map((o, i) => `<button class="iw-opt${S.wrong.has(i) ? " ko" : ""}" data-opt="${i}"${S.wrong.has(i) ? " disabled" : ""}>${esc(o.t)}</button>`).join("")}</div>
+        ${S.fb ? `<p class="yama-feedback ko" role="status">${S.fb}</p>` : ""}`}`;
+    renderSynth();
+  }
+  root.querySelector("[data-iwnav]").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-go]"); if (!b) return;
+    cur = +b.dataset.go; renderWhy();
+  });
+  root.querySelector("[data-iwcard]").addEventListener("click", (e) => {
+    const t = ORDER[cur], S = st[t];
+    if (e.target.closest("[data-nextc]")) {
+      let i = cur; do { i = (i + 1) % ORDER.length; } while (done(ORDER[i]) && i !== cur);
+      cur = i; renderWhy(); return;
+    }
+    const b = e.target.closest("[data-opt]"); if (!b || done(t)) return;
+    const o = S.opts[+b.dataset.opt];
+    if (o.ok) { S.lvl++; S.opts = null; S.wrong = new Set(); S.fb = ""; }
+    else { S.wrong.add(+b.dataset.opt); S.errs++; S.fb = `✗ ${TRAPS[o.k]}`; }
+    renderWhy();
+  });
+
+  /* ----- Étape 3 : synthèse et Pareto des causes racines ----- */
+  function renderSynth() {
+    const found = ORDER.filter(done);
+    root.querySelector("[data-step3]").hidden = !found.length;
+    const rows = Object.entries(ROOTS).map(([k, R]) => ({ k, R, all: ORDER.filter((t) => CHAINS[t].r === k), got: found.filter((t) => CHAINS[t].r === k) }))
+      .filter((x) => x.got.length).sort((a, b) => b.got.length - a.got.length);
+    const max = Math.max(1, ...rows.map((x) => x.got.length));
+    const all = found.length === ORDER.length;
+    const errs = ORDER.reduce((a, t) => a + st[t].errs, 0);
+    root.querySelector("[data-synth]").innerHTML = `
+      <p class="muted" style="margin-top:0">${all ? "Les 15 remarques" : `${found.length} remarque${found.length > 1 ? "s" : ""} sur ${ORDER.length}`} remontent à
+      <strong>${rows.length} cause${rows.length > 1 ? "s" : ""} racine${rows.length > 1 ? "s" : ""}</strong>${all ? "" : " pour l'instant"}. Plus une cause racine explique de remarques, plus il est rentable de la traiter en premier.</p>
+      <div class="iw-pareto">${rows.map((x, i) => `
+        <div class="iw-root${all && i === 0 ? " top" : ""}">
+          <div class="iw-root-head"><strong>${x.R.l}</strong><span class="mono">${x.got.length} remarque${x.got.length > 1 ? "s" : ""}</span></div>
+          <div class="iw-bar"><i style="width:${(x.got.length / max) * 100}%"></i></div>
+          <p class="muted" style="margin:4px 0 0;font-size:.82rem">${x.got.map(esc).join(" · ")}</p>
+          <p style="margin:6px 0 0;font-size:.88rem"><strong>Contre-mesure :</strong> ${x.R.act}</p>
+        </div>`).join("")}</div>
+      ${all ? `<div class="callout reveal"><p><strong>15 symptômes, 4 causes racines.</strong> Traiter chaque remarque une à une (ouvrir les fenêtres, racheter des caisses,
+        sanctionner les absents…) coûterait cher sans rien régler durablement. En traitant d'abord la cause « <strong>${rows[0].R.l}</strong> »
+        (${rows[0].got.length} remarques), on supprime d'un coup le plus grand nombre de retours.
+        ${errs ? `Pièges rencontrés : ${errs}. Le plus courant est d'accuser une personne : le 5 pourquoi cherche une défaillance du système, pas un coupable.` : "Aucun piège : bravo !"}</p></div>` : ""}`;
+  }
 }

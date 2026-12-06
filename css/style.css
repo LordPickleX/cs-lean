@@ -797,3 +797,38 @@ footer.site-footer { max-width: var(--max); margin: 0 auto; padding: 24px 20px 1
 .fv-head { position: relative; width: 62%; margin: 2px auto 0; background: var(--waste); color: #fff; text-align: center; font: 700 .85rem var(--font-title);
   padding: 8px 8px 20px; clip-path: polygon(0 0, 100% 0, 100% 62%, 50% 100%, 0 62%); }
 .scene-wrap .fish-v { padding: 12px 10px 10px; }
+
+/* L'attribut hidden l'emporte toujours (sinon .btn { display: inline-flex } le neutralise). */
+[hidden] { display: none !important; }
+
+/* Ishikawa : étapes 2 (5 pourquoi) et 3 (priorisation) */
+.ik-step { display: flex; align-items: center; gap: 10px; margin: 22px 0 8px; }
+.ik-step span { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--slate); color: #fff; font-size: .85rem; flex: none; }
+.iw-nav { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.iw-dot { min-width: 34px; height: 34px; border-radius: 999px; border: 1.5px solid var(--slate); background: var(--surface); color: var(--heading);
+  font: 600 .82rem var(--font-mono, monospace); cursor: pointer; }
+.iw-dot.done { background: var(--va); border-color: var(--va); color: #fff; }
+.iw-dot.cur { outline: 3px solid var(--amber); outline-offset: 1px; }
+.iw-card { background: var(--surface-2); border-radius: var(--radius-s); padding: 14px; }
+.iw-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; font-size: .85rem; }
+.iw-chain { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+.iw-chain li { position: relative; background: var(--surface); border: 1.5px solid var(--border); border-radius: 10px; padding: 7px 12px; color: var(--heading); font-weight: 500; }
+.iw-chain li + li { margin-top: 18px; }
+.iw-chain li + li::before { content: "↓ pourquoi ?"; position: absolute; top: -17px; left: 14px; font-size: .72rem; color: var(--text-2); font-weight: 600; }
+.iw-chain li.sym { border-color: var(--waste); }
+.iw-chain li.root { border-color: var(--va); background: color-mix(in srgb, var(--va) 12%, var(--surface)); }
+.iw-lvl { display: block; font-size: .7rem; text-transform: uppercase; letter-spacing: .05em; color: var(--text-2); font-weight: 700; }
+.iw-chain li.root .iw-lvl { color: var(--va); }
+.iw-q { margin: 14px 0 8px; }
+.iw-opts { display: grid; gap: 8px; }
+.iw-opt { text-align: left; padding: 10px 14px; border-radius: 10px; border: 2px solid var(--slate); background: var(--surface); color: var(--heading);
+  font: 500 .92rem var(--font-body); cursor: pointer; box-shadow: 0 2px 0 var(--slate); }
+.iw-opt:hover { background: color-mix(in srgb, var(--amber) 14%, var(--surface)); }
+.iw-opt.ko { border-color: var(--waste); color: var(--waste); box-shadow: none; text-decoration: line-through; opacity: .75; cursor: default; }
+.iw-pareto { display: grid; gap: 10px; margin-bottom: 12px; }
+.iw-root { background: var(--surface); border: 1.5px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+.iw-root.top { border-color: var(--amber); }
+.iw-root-head { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; color: var(--heading); }
+.iw-bar { height: 8px; border-radius: 4px; background: var(--surface-2); margin-top: 6px; overflow: hidden; }
+.iw-bar i { display: block; height: 100%; background: var(--amber); border-radius: 4px; transition: width .4s; }
+.iw-card .yama-feedback { margin: 10px 0 0; min-height: 0; }
