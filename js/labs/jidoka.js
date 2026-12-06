@@ -307,7 +307,7 @@ function fishbone(byM) {
       const f = (k + 1) / ((byM[m.v].length || 1) + 1);
       const x = xStart + (xEnd - xStart) * f, y = y0 + (spineY - y0) * f;
       s += `<path d="M${x - 8} ${y}H${x}" stroke="var(--slate)" stroke-width="1.5"/>
-        <text x="${x - 12}" y="${y + 4}" text-anchor="end" font-size="10.5" fill="${c.ok === false ? "var(--waste)" : "var(--heading)"}">${esc(c.t)}${c.ok === false ? " ✗" : ""}</text>`;
+        <text x="${x - 12}" y="${y + 4}" text-anchor="end" font-size="10.5"${c.auto ? ' font-style="italic"' : ""} fill="${c.ok === false ? "var(--waste)" : c.auto ? "var(--text-2)" : "var(--heading)"}">${esc(c.t)}${c.ok === false ? " ✗" : ""}</text>`;
     });
   };
   tops.forEach((m, i) => place(m, i, true));
@@ -322,50 +322,101 @@ function fishboneVertical(byM) {
     ${order.map((m, i) => {
       const list = byM[m.v] || [];
       return `<div class="fv-row ${i % 2 ? "right" : "left"}"><div class="fv-bone"><span class="fv-m">${m.l}</span>
-        ${list.length ? `<ul>${list.map((c) => `<li class="${c.ok === false ? "ko" : ""}">${esc(c.t)}${c.ok === false ? " ✗" : ""}</li>`).join("")}</ul>` : `<p class="fv-empty">…</p>`}
+        ${list.length ? `<ul>${list.map((c) => `<li class="${c.ok === false ? "ko" : c.auto ? "auto" : ""}">${esc(c.t)}${c.ok === false ? " ✗" : ""}</li>`).join("")}</ul>` : `<p class="fv-empty">…</p>`}
       </div></div>`;
     }).join("")}
     <div class="fv-head">Retours en hausse</div></div>`;
 }
 
+// Encart : la chaîne des « pourquoi » se greffe sur le diagramme, comme des arêtes de plus en plus fines.
+function wrapWords(str, n) {
+  const lines = [""];
+  str.split(" ").forEach((w) => { const l = lines[lines.length - 1]; if (l && (l + " " + w).length > n) lines.push(w); else lines[lines.length - 1] = l ? l + " " + w : w; });
+  return lines;
+}
+function branchSVG(m, chain, nLevels) {
+  const W = 440, H = 312, spineY = 294;
+  const rows = [{ y: 92, x: 40 }, { y: 172, x: 80 }, { y: 252, x: 120 }];
+  const cols = ["var(--slate)", "var(--amber)", "var(--va)"];
+  const lbl = ["Remarque", "Pourquoi n° 1", "Cause racine"];
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Les pourquoi ajoutés au diagramme d'Ishikawa comme des sous-branches">
+    <path d="M0 ${spineY}H${W - 46}" stroke="var(--slate)" stroke-width="4"/>
+    <path d="M${W - 46} ${spineY - 14}L${W - 4} ${spineY}L${W - 46} ${spineY + 14}Z" fill="var(--waste)"/>
+    <text x="${W - 50}" y="${spineY - 20}" text-anchor="end" font-size="13" font-weight="700" fill="var(--waste)">Retours en hausse</text>
+    <path d="M24 22L44 ${spineY}" stroke="var(--slate)" stroke-width="3"/>
+    <rect x="2" y="2" width="${m.l.length * 8 + 22}" height="22" rx="11" fill="var(--slate)"/>
+    <text x="${13 + m.l.length * 4}" y="17" text-anchor="middle" font-size="12.5" font-weight="600" fill="#fff" font-family="Poppins">${m.l}</text>`;
+  rows.forEach((r, i) => {
+    const have = i < chain.length, last = i === nLevels - 1;
+    const col = have ? (last && i === chain.length - 1 ? cols[2] : cols[Math.min(i, 1)]) : "var(--border)";
+    // départ : sur l'arête du niveau précédent (ou sur la branche du M pour la remarque)
+    const fromX = i === 0 ? 24 + 20 * ((r.y - 22) / (spineY - 22)) : rows[i - 1].x + 30;
+    const fromY = i === 0 ? r.y : rows[i - 1].y;
+    if (i > 0) s += `<path d="M${fromX} ${fromY}L${r.x} ${r.y}" stroke="${col}" stroke-width="2.5"${have ? "" : ' stroke-dasharray="5 4"'}/>`;
+    s += `<path d="M${i === 0 ? fromX : r.x} ${r.y}H${W - 10}" stroke="${col}" stroke-width="${have ? 2.5 : 2}"${have ? "" : ' stroke-dasharray="5 4"'}/>`;
+    s += `<text x="${r.x + 8}" y="${r.y - 44}" font-size="11" font-weight="700" letter-spacing=".04em" fill="${have ? (i === nLevels - 1 ? "var(--va)" : "var(--text-2)") : "var(--text-2)"}">${lbl[i].toUpperCase()}</text>`;
+    const lines = have ? wrapWords(chain[i], 44 - i * 4) : ["?"];
+    lines.slice(0, 2).forEach((l, k) => { s += `<text x="${r.x + 8}" y="${r.y - 26 + k * 17}" font-size="14" fill="${have ? "var(--heading)" : "var(--text-2)"}"${have ? "" : ' font-style="italic"'}>${esc(l)}</text>`; });
+  });
+  return s + "</svg>";
+}
+
+// Étape 1 : 7 remarques à classer (au moins une par M), les autres sont placées ensuite automatiquement.
+const PICK1 = ["Glycérine de qualité insuffisante", "Étiquettes qui ne collent pas", "Mise en sachet trop longue", "Températures trop hautes dans l'atelier",
+  "Caisses de stockage inadaptées", "Machine à ébavurer en panne", "Absentéisme, recours à l'intérim"];
+// Étape 2 : 4 remarques creusées à la main, une par cause racine ; les autres chaînes sont données.
+const PICK2 = ["Étiquettes qui ne collent pas", "Sachets d'emballage souvent abîmés", "Machine à ébavurer en panne", "Absentéisme, recours à l'intérim"];
+const BEST_ROOT = "standard";
+const JUSTIF = [
+  { t: "Elle explique le plus de remarques (5 sur 15) : un seul chantier supprime le plus grand nombre de retours.", ok: true },
+  { t: "Elle traite une cause et non un symptôme : les remarques qu'elle explique ne reviendront pas.", ok: true },
+  { t: "C'est la moins chère à traiter.", why: "Rien dans l'analyse ne le dit : on ne connaît pas encore le coût des contre-mesures." },
+  { t: "La branche Méthode est toujours la plus importante des 5M.", why: "Aucune branche n'est prioritaire par principe : c'est le nombre d'effets expliqués qui compte." },
+  { t: "Traiter les remarques une par une serait trop lent.", why: "C'est vrai, mais cela vaut pour toutes les causes racines : ce n'est pas ce qui distingue celle-ci." },
+];
+
 export function mountIshikawa(root) {
-  const items = shuffle(CAUSES);
+  const items = shuffle(CAUSES.filter((c) => PICK1.includes(c.t)));
   const ans = {};
+  let checked = false;
   root.innerHTML = `
     <div class="lab-head"><span class="tag">Exercice</span><h3>Ishikawa : une savonnerie reçoit de plus en plus de retours</h3></div>
     <p class="muted">Une enquête auprès des clients et du personnel a fait ressortir 15 remarques. Trois étapes : les <strong>classer</strong> dans les 5M,
-    <strong>creuser</strong> chacune avec les 5 pourquoi jusqu'à sa cause racine, puis <strong>prioriser</strong> les causes racines.</p>
+    <strong>creuser</strong> les plus parlantes avec les 5 pourquoi, puis <strong>choisir</strong> la cause racine à éliminer en premier.</p>
     <h4 class="ik-step"><span>1</span>Classer les remarques dans les 5M</h4>
-    <p class="muted" style="margin-top:0">Le diagramme se remplit au fur et à mesure. Puis vérifie avec le corrigé proposé.</p>
+    <p class="muted" style="margin-top:0">Classe ces ${items.length} remarques : le diagramme se remplit au fur et à mesure. Les ${CAUSES.length - items.length} autres seront ajoutées ensuite.</p>
     <div class="scene-wrap" data-fish style="margin-bottom:14px"></div>
     <div class="sorter">
       ${items.map((c, i) => `<div class="sort-item" data-i="${i}"><span class="txt">${esc(c.t)}</span>
         <div class="seg" role="group" aria-label="Catégorie">${MS.map((m) => `<button data-v="${m.v}" aria-pressed="false">${m.l}</button>`).join("")}</div><span class="fb"></span></div>`).join("")}
     </div>
     <div class="lab-controls"><button class="btn btn-primary" data-check disabled>Vérifier</button><span class="mono" data-score></span></div>
-    <div class="callout slate" data-note hidden><p><strong>Le classement se discute :</strong> l'important est l'argumentation (une étiquette sans composition
-    peut aussi relever de la matière). Une cause citée par plusieurs équipes devient une branche prioritaire. Sur chaque branche, on demande ensuite « pourquoi ? ».</p></div>
+    <div class="callout slate" data-note hidden><p><strong>Diagramme complété :</strong> les ${CAUSES.length - items.length} autres remarques ont été ajoutées <em>en gris</em>.
+    Le classement se discute (des caisses inadaptées : matériel ou matière ?) : l'important est l'argumentation. Sur chaque arête, on demande ensuite « pourquoi ? ».</p></div>
     <div data-step2 hidden>
-      <h4 class="ik-step"><span>2</span>Creuser chaque remarque : les 5 pourquoi</h4>
-      <p class="muted" style="margin-top:0">Une remarque n'est souvent qu'un symptôme. Pour chacune, choisis la réponse qui explique vraiment le niveau précédent.
-      Méfie-toi des pièges : un coupable, une solution déguisée en cause, une fatalité. On s'arrête sur une cause sur laquelle on peut agir durablement :
-      ici, dès le 3ᵉ niveau.</p>
+      <h4 class="ik-step"><span>2</span>Creuser les remarques : les 5 pourquoi</h4>
+      <p class="muted" style="margin-top:0">Une remarque n'est souvent qu'un symptôme. Pour ces ${PICK2.length} remarques, choisis à chaque niveau la réponse qui explique vraiment le précédent.
+      Méfie-toi des pièges : un coupable, une solution déguisée en cause, une fatalité. On s'arrête sur une cause sur laquelle on peut agir durablement : ici, dès le 3ᵉ niveau.</p>
       <div class="iw-nav" data-iwnav></div>
-      <div class="iw-card" data-iwcard></div>
+      <div class="iw-grid">
+        <div class="iw-card" data-iwcard></div>
+        <figure class="iw-branch"><figcaption>Sur le diagramme, chaque « pourquoi » ajoute une arête plus fine :</figcaption><div data-branch></div></figure>
+      </div>
+      <details class="iw-others" data-others hidden><summary>Les ${CAUSES.length - PICK2.length} autres remarques, analysées de la même façon</summary><div data-otherlist></div></details>
     </div>
     <div data-step3 hidden>
-      <h4 class="ik-step"><span>3</span>Prioriser : des remarques aux causes racines</h4>
-      <div data-synth></div>
+      <h4 class="ik-step"><span>3</span>Choisir la cause racine à éliminer en premier</h4>
+      <p class="muted" style="margin-top:0">Les 15 chaînes aboutissent à 4 causes racines. Tu ne peux lancer qu'un chantier ce mois-ci : lequel ?</p>
+      <div data-s3></div>
     </div>`;
   const fish = root.querySelector("[data-fish]");
-  let lastChecked = false;
-  const draw = (checked) => {
-    lastChecked = checked;
+  const draw = () => {
     const byM = {};
     items.forEach((c, i) => { if (ans[i]) (byM[ans[i]] ||= []).push({ t: c.t, ok: checked ? ans[i] === c.a : undefined }); });
+    if (checked) CAUSES.filter((c) => !PICK1.includes(c.t)).forEach((c) => (byM[c.a] ||= []).push({ t: c.t, auto: true }));
     fish.innerHTML = (fish.clientWidth || window.innerWidth) < 560 ? fishboneVertical(byM) : fishbone(byM);
   };
-  const onResize = () => { if (!root.isConnected) return window.removeEventListener("resize", onResize); draw(lastChecked); };
+  const onResize = () => { if (!root.isConnected) return window.removeEventListener("resize", onResize); draw(); if (!root.querySelector("[data-step2]").hidden) renderWhy(); };
   window.addEventListener("resize", onResize);
   root.querySelectorAll(".sort-item").forEach((row) => row.addEventListener("click", (e) => {
     const b = e.target.closest("button"); if (!b) return;
@@ -373,7 +424,7 @@ export function mountIshikawa(root) {
     ans[row.dataset.i] = b.dataset.v;
     row.classList.remove("ok", "ko");
     root.querySelector("[data-check]").disabled = Object.keys(ans).length < items.length;
-    draw(false);
+    draw();
   }));
   root.querySelector("[data-check]").addEventListener("click", () => {
     let ok = 0;
@@ -385,18 +436,15 @@ export function mountIshikawa(root) {
     });
     root.querySelector("[data-score]").textContent = `${ok} / ${items.length} comme le corrigé`;
     root.querySelector("[data-note]").hidden = false;
-    draw(true);
-    if (root.querySelector("[data-step2]").hidden) {
-      root.querySelector("[data-step2]").hidden = false;
-      renderWhy();
-    }
+    checked = true;
+    draw();
+    if (root.querySelector("[data-step2]").hidden) { root.querySelector("[data-step2]").hidden = false; renderWhy(); }
   });
-  draw(false);
+  draw();
 
-  /* ----- Étape 2 : les 5 pourquoi sur chaque remarque (dans l'ordre du corrigé) ----- */
-  const ORDER = CAUSES.map((c) => c.t);
+  /* ----- Étape 2 : les 5 pourquoi ----- */
   const mOf = (t) => MS.find((m) => m.v === CAUSES.find((c) => c.t === t).a);
-  const st = Object.fromEntries(ORDER.map((t) => [t, { lvl: 0, opts: null, wrong: new Set(), errs: 0, fb: "" }]));
+  const st = Object.fromEntries(PICK2.map((t) => [t, { lvl: 0, opts: null, wrong: new Set(), errs: 0, fb: "" }]));
   let cur = 0;
   const done = (t) => st[t].lvl >= CHAINS[t].lv.length;
   const optsFor = (t) => {
@@ -404,35 +452,44 @@ export function mountIshikawa(root) {
     if (!S.opts) { const [good, ...bad] = CHAINS[t].lv[S.lvl]; S.opts = shuffle([{ t: good, ok: true }, ...bad.map(([x, k]) => ({ t: x, k }))]); }
     return S.opts;
   };
+  const lower = (x) => x.charAt(0).toLowerCase() + x.slice(1);
   function renderWhy() {
-    const t = ORDER[cur], C = CHAINS[t], S = st[t], m = mOf(t);
-    root.querySelector("[data-iwnav]").innerHTML = ORDER.map((x, i) => `<button class="iw-dot${done(x) ? " done" : ""}${i === cur ? " cur" : ""}" data-go="${i}"
+    const t = PICK2[cur], C = CHAINS[t], S = st[t], m = mOf(t);
+    root.querySelector("[data-iwnav]").innerHTML = PICK2.map((x, i) => `<button class="iw-dot${done(x) ? " done" : ""}${i === cur ? " cur" : ""}" data-go="${i}"
       aria-label="Remarque ${i + 1}${done(x) ? " (cause racine trouvée)" : ""}" aria-current="${i === cur}">${done(x) ? "✓" : i + 1}</button>`).join("");
     const chain = [t, ...C.lv.slice(0, S.lvl).map((l) => l[0])];
     const fin = done(t);
+    root.querySelector("[data-branch]").innerHTML = branchSVG(m, chain, C.lv.length + 1);
     root.querySelector("[data-iwcard]").innerHTML = `
-      <div class="iw-head"><span class="fv-m">${m.l}</span><span class="muted">Remarque ${cur + 1} / ${ORDER.length}</span></div>
+      <div class="iw-head"><span class="fv-m">${m.l}</span><span class="muted">Remarque ${cur + 1} / ${PICK2.length}</span></div>
       <ol class="iw-chain">${chain.map((x, i) => `<li class="${i === 0 ? "sym" : ""}${fin && i === chain.length - 1 ? " root" : ""}">
         <span class="iw-lvl">${i === 0 ? "Remarque" : fin && i === chain.length - 1 ? "Cause racine" : `Pourquoi n° ${i}`}</span>${esc(x)}</li>`).join("")}</ol>
       ${fin ? `
-        <div class="card info reveal" style="margin-top:10px"><p style="margin:0"><strong>Test du « donc » :</strong> ${[...chain].reverse().map((x, i) => esc(i ? x.charAt(0).toLowerCase() + x.slice(1) : x)).join(" <strong>donc</strong> ")}.</p>
-        <p style="margin:8px 0 0"><strong>Contre-mesure :</strong> ${ROOTS[C.r].act}</p>
-        ${S.errs ? `<p class="muted" style="margin:6px 0 0">${S.errs} mauvaise${S.errs > 1 ? "s" : ""} réponse${S.errs > 1 ? "s" : ""} avant de trouver la chaîne.</p>` : `<p class="muted" style="margin:6px 0 0">Sans faute !</p>`}</div>
-        <div class="lab-controls">${ORDER.some((x) => !done(x)) ? `<button class="btn btn-primary" data-nextc>Remarque suivante →</button>` : ""}</div>`
+        <div class="card info reveal" style="margin-top:10px"><p style="margin:0"><strong>Test du « donc » :</strong> ${[...chain].reverse().map((x, i) => esc(i ? lower(x) : x)).join(" <strong>donc</strong> ")}.</p>
+        <p style="margin:8px 0 0">${S.errs ? `${S.errs} mauvaise${S.errs > 1 ? "s" : ""} réponse${S.errs > 1 ? "s" : ""} avant de trouver la chaîne.` : "Sans faute !"}</p></div>
+        <div class="lab-controls">${PICK2.some((x) => !done(x)) ? `<button class="btn btn-primary" data-nextc>Remarque suivante →</button>` : ""}</div>`
       : `
         <p class="iw-q"><strong>Pourquoi ?</strong> « ${esc(chain[chain.length - 1])} » : choisis la cause (1 réponse).</p>
         <div class="iw-opts">${optsFor(t).map((o, i) => `<button class="iw-opt${S.wrong.has(i) ? " ko" : ""}" data-opt="${i}"${S.wrong.has(i) ? " disabled" : ""}>${esc(o.t)}</button>`).join("")}</div>
         ${S.fb ? `<p class="yama-feedback ko" role="status">${S.fb}</p>` : ""}`}`;
-    renderSynth();
+    const all = PICK2.every(done);
+    const others = root.querySelector("[data-others]");
+    if (all && others.hidden) {
+      others.hidden = false;
+      root.querySelector("[data-otherlist]").innerHTML = `<ul class="iw-olist">${CAUSES.filter((c) => !PICK2.includes(c.t)).map((c) =>
+        `<li><strong>${esc(c.t)}</strong> → ${esc(lower(CHAINS[c.t].lv[0][0]))} → <span class="iw-rootname">${esc(lower(CHAINS[c.t].lv[1][0]))}</span></li>`).join("")}</ul>`;
+      root.querySelector("[data-step3]").hidden = false;
+      renderS3();
+    }
   }
   root.querySelector("[data-iwnav]").addEventListener("click", (e) => {
     const b = e.target.closest("[data-go]"); if (!b) return;
     cur = +b.dataset.go; renderWhy();
   });
   root.querySelector("[data-iwcard]").addEventListener("click", (e) => {
-    const t = ORDER[cur], S = st[t];
+    const t = PICK2[cur], S = st[t];
     if (e.target.closest("[data-nextc]")) {
-      let i = cur; do { i = (i + 1) % ORDER.length; } while (done(ORDER[i]) && i !== cur);
+      let i = cur; do { i = (i + 1) % PICK2.length; } while (done(PICK2[i]) && i !== cur);
       cur = i; renderWhy(); return;
     }
     const b = e.target.closest("[data-opt]"); if (!b || done(t)) return;
@@ -442,28 +499,56 @@ export function mountIshikawa(root) {
     renderWhy();
   });
 
-  /* ----- Étape 3 : synthèse et Pareto des causes racines ----- */
-  function renderSynth() {
-    const found = ORDER.filter(done);
-    root.querySelector("[data-step3]").hidden = !found.length;
-    const rows = Object.entries(ROOTS).map(([k, R]) => ({ k, R, all: ORDER.filter((t) => CHAINS[t].r === k), got: found.filter((t) => CHAINS[t].r === k) }))
-      .filter((x) => x.got.length).sort((a, b) => b.got.length - a.got.length);
-    const max = Math.max(1, ...rows.map((x) => x.got.length));
-    const all = found.length === ORDER.length;
-    const errs = ORDER.reduce((a, t) => a + st[t].errs, 0);
-    root.querySelector("[data-synth]").innerHTML = `
-      <p class="muted" style="margin-top:0">${all ? "Les 15 remarques" : `${found.length} remarque${found.length > 1 ? "s" : ""} sur ${ORDER.length}`} remontent à
-      <strong>${rows.length} cause${rows.length > 1 ? "s" : ""} racine${rows.length > 1 ? "s" : ""}</strong>${all ? "" : " pour l'instant"}. Plus une cause racine explique de remarques, plus il est rentable de la traiter en premier.</p>
-      <div class="iw-pareto">${rows.map((x, i) => `
-        <div class="iw-root${all && i === 0 ? " top" : ""}">
-          <div class="iw-root-head"><strong>${x.R.l}</strong><span class="mono">${x.got.length} remarque${x.got.length > 1 ? "s" : ""}</span></div>
-          <div class="iw-bar"><i style="width:${(x.got.length / max) * 100}%"></i></div>
-          <p class="muted" style="margin:4px 0 0;font-size:.82rem">${x.got.map(esc).join(" · ")}</p>
-          <p style="margin:6px 0 0;font-size:.88rem"><strong>Contre-mesure :</strong> ${x.R.act}</p>
-        </div>`).join("")}</div>
-      ${all ? `<div class="callout reveal"><p><strong>15 symptômes, 4 causes racines.</strong> Traiter chaque remarque une à une (ouvrir les fenêtres, racheter des caisses,
-        sanctionner les absents…) coûterait cher sans rien régler durablement. En traitant d'abord la cause « <strong>${rows[0].R.l}</strong> »
-        (${rows[0].got.length} remarques), on supprime d'un coup le plus grand nombre de retours.
-        ${errs ? `Pièges rencontrés : ${errs}. Le plus courant est d'accuser une personne : le 5 pourquoi cherche une défaillance du système, pas un coupable.` : "Aucun piège : bravo !"}</p></div>` : ""}`;
+  /* ----- Étape 3 : choisir la cause racine à éliminer, puis justifier ----- */
+  const rootsList = shuffle(Object.keys(ROOTS));
+  const linked = (k) => CAUSES.filter((c) => CHAINS[c.t].r === k).map((c) => c.t);
+  const jOrder = shuffle(JUSTIF.map((_, i) => i));
+  const s3 = { pick: null, wrongPicks: new Set(), just: new Set(), justDone: false };
+  function renderS3() {
+    const box = root.querySelector("[data-s3]");
+    const found = s3.pick === BEST_ROOT;
+    box.innerHTML = `
+      <div class="iw-roots">${rootsList.map((k) => `
+        <button class="iw-rootbtn${s3.wrongPicks.has(k) ? " ko" : ""}${found && k === BEST_ROOT ? " ok" : ""}" data-root="${k}"${found || s3.wrongPicks.has(k) ? " disabled" : ""}>
+          <strong>${ROOTS[k].l}</strong>
+          <span class="iw-rlist">${linked(k).map(esc).join(" · ")}</span>
+        </button>`).join("")}</div>
+      ${s3.pick && !found ? `<p class="yama-feedback ko" role="status">✗ « ${ROOTS[s3.pick].l} » n'explique que ${linked(s3.pick).length} remarques. Compte les remarques reliées à chaque cause racine : laquelle en élimine le plus d'un coup ?</p>` : ""}
+      ${found ? `
+        <p class="yama-feedback ok" role="status">✓ « ${ROOTS[BEST_ROOT].l} » : ${linked(BEST_ROOT).length} remarques sur 15.</p>
+        <p class="iw-q"><strong>Pourquoi est-ce le meilleur choix ?</strong> (2 réponses attendues)</p>
+        <div class="iw-opts">${jOrder.map((i) => {
+          const j = JUSTIF[i], on = s3.just.has(i), cls = s3.justDone ? (j.ok ? " good" : on ? " ko" : "") : on ? " on" : "";
+          return `<button class="iw-opt iw-check${cls}" data-just="${i}" aria-pressed="${on}"${s3.justDone ? " disabled" : ""}>${esc(j.t)}${s3.justDone && !j.ok && on ? `<small>${esc(j.why)}</small>` : ""}</button>`;
+        }).join("")}</div>
+        ${s3.justDone ? "" : `<div class="lab-controls"><button class="btn btn-primary" data-justok${s3.just.size === 2 ? "" : " disabled"}>Valider (${s3.just.size}/2)</button></div>`}
+        ${s3.justDone ? synth() : ""}` : ""}`;
   }
+  function synth() {
+    const good = [...s3.just].every((i) => JUSTIF[i].ok);
+    const errs = PICK2.reduce((a, t) => a + st[t].errs, 0);
+    const rows = Object.keys(ROOTS).map((k) => ({ k, n: linked(k).length })).sort((a, b) => b.n - a.n);
+    return `
+      <p class="yama-feedback ${good ? "ok" : "ko"}" role="status">${good ? "✓ Exactement : c'est le principe de Pareto appliqué aux causes racines." : "Les deux bonnes raisons sont surlignées en vert."}</p>
+      <div class="iw-pareto">${rows.map((x, i) => `
+        <div class="iw-root${i === 0 ? " top" : ""}">
+          <div class="iw-root-head"><strong>${i + 1}. ${ROOTS[x.k].l}</strong><span class="mono">${x.n} remarques</span></div>
+          <div class="iw-bar"><i style="width:${(x.n / rows[0].n) * 100}%"></i></div>
+          <p style="margin:6px 0 0;font-size:.88rem"><strong>Contre-mesure :</strong> ${ROOTS[x.k].act}</p>
+        </div>`).join("")}</div>
+      <div class="callout reveal"><p><strong>15 symptômes, 4 causes racines.</strong> Ouvrir les fenêtres, racheter des caisses ou sanctionner les absents
+      coûterait cher sans rien régler. On élimine d'abord la cause qui explique le plus de retours, on mesure l'effet, puis on passe à la suivante.
+      ${errs ? `Sur les 5 pourquoi, ${errs} piège${errs > 1 ? "s" : ""} rencontré${errs > 1 ? "s" : ""} : le plus courant est d'accuser une personne, alors que l'on cherche une défaillance du système.` : ""}</p></div>`;
+  }
+  root.querySelector("[data-s3]").addEventListener("click", (e) => {
+    const r = e.target.closest("[data-root]");
+    if (r) { s3.pick = r.dataset.root; if (s3.pick !== BEST_ROOT) s3.wrongPicks.add(s3.pick); renderS3(); return; }
+    const j = e.target.closest("[data-just]");
+    if (j && !s3.justDone) {
+      const i = +j.dataset.just;
+      if (s3.just.has(i)) s3.just.delete(i); else if (s3.just.size < 2) s3.just.add(i);
+      renderS3(); return;
+    }
+    if (e.target.closest("[data-justok]") && s3.just.size === 2) { s3.justDone = true; renderS3(); }
+  });
 }
