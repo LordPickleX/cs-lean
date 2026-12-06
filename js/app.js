@@ -137,17 +137,30 @@ function renderHome() {
 
     <section class="thanks reveal">
       <svg class="thanks-art" viewBox="0 0 120 120" aria-hidden="true">
-        <path d="M86 18a13 13 0 1 0 12 18a10 10 0 1 1 -12 -18z" fill="var(--amber)"/>
-        <g fill="var(--amber)"><circle cx="22" cy="20" r="1.8"/><circle cx="50" cy="10" r="1.3"/><circle cx="64" cy="30" r="1.6"/><circle cx="108" cy="58" r="1.4"/><circle cx="12" cy="48" r="1.2"/></g>
-        <path d="M34 16l1.2 3.4 3.4 1.2-3.4 1.2L34 25.2l-1.2-3.4-3.4-1.2 3.4-1.2z" fill="var(--amber)"/>
-        <ellipse cx="60" cy="100" rx="34" ry="16" fill="var(--slate)"/>
-        <circle cx="46" cy="96" r="3" fill="var(--surface)" opacity=".25"/><circle cx="72" cy="104" r="2.2" fill="var(--surface)" opacity=".25"/>
-        <g fill="var(--va)">
-          <circle cx="58" cy="62" r="6.5"/>
-          <path d="M52 70h12l3 16H49z"/>
-          <path d="M51 86h6v4h-6zM59 86h6v4h-6z"/>
+        <defs>
+          <filter id="thx-ink"><feTurbulence type="fractalNoise" baseFrequency=".05" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="1.8"/></filter>
+          <filter id="thx-wash" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="3" seed="9"/><feDisplacementMap in="SourceGraphic" scale="6"/><feGaussianBlur stdDeviation=".7"/></filter>
+        </defs>
+        <g filter="url(#thx-wash)" opacity=".55">
+          <circle cx="62" cy="46" r="40" fill="#cfe0ee"/>
+          <circle cx="60" cy="94" r="21" fill="#e8c98f"/>
+          <circle cx="97" cy="22" r="5" fill="#f4d27a"/><circle cx="28" cy="26" r="4" fill="#f4d27a"/><circle cx="82" cy="46" r="3" fill="#f4d27a"/>
+          <path d="M55 59h9l2 11h-13z" fill="#7aa6c9"/>
+          <circle cx="58" cy="54" r="4.6" fill="#f3dcc6"/>
         </g>
-        <path d="M63 72l8-7" stroke="var(--va)" stroke-width="3" stroke-linecap="round"/>
+        <g filter="url(#thx-ink)" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="60" cy="94" r="21"/>
+          <path d="M48 96a3 3 0 1 0 5 1M66 104a2.4 2.4 0 1 0 4 0M70 86a2 2 0 1 0 3 1"/>
+          <circle cx="58" cy="54" r="4.6"/>
+          <path d="M54 51c1-3 6-4 8-1"/>
+          <path d="M55 59h9l2 11h-13z"/>
+          <path d="M57 70v3M62 70v3"/>
+          <path d="M64 61l6-6"/>
+          <path d="M97 16l1.6 4.2 4.4.3-3.4 2.8 1.1 4.3-3.7-2.4-3.7 2.4 1.1-4.3-3.4-2.8 4.4-.3z"/>
+          <path d="M28 21l1.2 3.2 3.3.2-2.6 2.1.9 3.2-2.8-1.8-2.8 1.8.9-3.2-2.6-2.1 3.3-.2z"/>
+          <path d="M82 43v6M79 46h6"/>
+          <path d="M14 52v3M12.5 53.5h3M44 14v3M42.5 15.5h3M106 50v3M104.5 51.5h3"/>
+        </g>
       </svg>
       <div>
         <p class="thanks-msg">Un grand merci à <strong>Augustin, Léon, Sofia, Laura et Laurie</strong>. Merci d'illuminer mes journées et de me donner l'énergie d'avancer simplement en étant là.</p>
