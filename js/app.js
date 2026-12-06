@@ -45,6 +45,7 @@ async function route() {
   });
 
   window.scrollTo(0, 0);
+  app.classList.toggle("is-home", nav === "home");
   if (nav === "home") renderHome();
   else if (nav === "parcours") renderParcours();
   else if (nav === "module") await renderModule(parts[1], params);
