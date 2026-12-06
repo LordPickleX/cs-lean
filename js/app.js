@@ -13,6 +13,8 @@ import { renderFlashcards } from "./views/flashcards.js";
 
 const app = document.getElementById("app");
 const moduleLoaders = {
+  origines: () => import("./modules/origines.js"),
+  maison: () => import("./modules/maison.js"),
   "flux-gaspillages": () => import("./modules/flux-gaspillages.js"),
   "juste-a-temps": () => import("./modules/juste-a-temps.js"),
   jidoka: () => import("./modules/jidoka.js"),

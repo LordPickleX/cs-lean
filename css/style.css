@@ -862,3 +862,94 @@ footer.site-footer { max-width: var(--max); margin: 0 auto; padding: 24px 20px 1
 .iw-check.ko { text-decoration: none; opacity: 1; color: var(--heading); }
 .iw-rhead { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
 .iw-count { font: 700 .8rem var(--font-mono, monospace); background: var(--amber); color: #2F2A1A; border-radius: 999px; padding: 2px 9px; white-space: nowrap; }
+
+/* ---------- Chapitre 1 : Comprendre le Lean ---------- */
+/* Frise */
+.tl-wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+@media (max-width: 760px) { .tl-wrap { grid-template-columns: 1fr; } }
+.tl-wrap.done { grid-template-columns: 1fr; }
+.tl-line { list-style: none; margin: 0; padding: 4px 0 4px 18px; border-left: 3px solid var(--slate); display: grid; gap: 10px; }
+.tl-line li { position: relative; display: grid; grid-template-columns: 108px 1fr; gap: 8px; align-items: baseline; }
+.tl-line li::before { content: ""; position: absolute; left: -26px; top: 5px; width: 13px; height: 13px; border-radius: 50%; background: var(--va); border: 2px solid var(--surface); }
+.tl-line li.extra::before { background: var(--border); }
+.tl-line li.extra .tl-txt, .tl-line li.extra .tl-year { color: var(--text-2); }
+.tl-line li.tl-empty { grid-template-columns: 1fr; }
+.tl-line li.tl-empty::before { background: var(--border); }
+.tl-year { font-weight: 700; color: var(--heading); font-size: .9rem; }
+.tl-txt { color: var(--heading); font-size: .92rem; }
+.tl-txt small { display: block; color: var(--text-2); font-size: .8rem; margin-top: 2px; }
+.tl-ask { font-weight: 700; color: var(--heading); margin: 0 0 8px; }
+.tl-pool { display: grid; gap: 8px; }
+.iw-opt.shake { border-color: var(--waste); animation: shake .35s; }
+@media (max-width: 520px) { .tl-line li { grid-template-columns: 1fr; gap: 0; } }
+
+/* Iceberg */
+.ice-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+@media (max-width: 760px) { .ice-grid { grid-template-columns: 1fr; } }
+.ice { border-radius: var(--radius-s); overflow: hidden; }
+.ice-top, .ice-bot { position: relative; padding: 12px 14px; }
+.ice-top { background: linear-gradient(#EAF4FA, #D6EAF6); min-height: 130px; display: flex; flex-direction: column; justify-content: flex-end; }
+.ice-bot { background: linear-gradient(#2E86C1, #1B4F72); min-height: 230px; }
+.ice-top svg, .ice-bot svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ice-top > :not(svg), .ice-bot > :not(svg) { position: relative; }
+.ice-label { display: inline-block; font: 700 .72rem var(--font-body); text-transform: uppercase; letter-spacing: .06em; color: #1B4F72; background: rgba(255,255,255,.8); border-radius: 999px; padding: 2px 9px; }
+.ice-bot .ice-label { margin-bottom: 4px; }
+.ice ul { list-style: none; margin: 6px auto 0; padding: 0; display: grid; gap: 5px; max-width: 75%; }
+.ice li { background: rgba(255,255,255,.92); color: #1C2B36; border-radius: 8px; padding: 4px 9px; font-size: .82rem; font-weight: 500; text-align: center; }
+.ice li.ko { outline: 2px solid var(--waste); }
+.ice-items { display: grid; gap: 8px; }
+.ice-item { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; justify-content: space-between; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; }
+.ice-item > span { flex: 1 1 180px; font-weight: 500; color: var(--heading); font-size: .92rem; }
+.ice-item .seg button { padding: .35rem .7rem; font-size: .8rem; min-height: 32px; }
+
+/* 5 principes */
+.pr-path { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.pr-step { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 12px; border: 2px solid var(--slate); background: var(--surface);
+  color: var(--heading); font: 600 .88rem var(--font-body); cursor: pointer; box-shadow: 0 3px 0 var(--slate); text-align: left; max-width: 190px; }
+.pr-step:hover { background: color-mix(in srgb, var(--amber) 14%, var(--surface)); }
+.pr-step.seen { border-color: var(--va); box-shadow: 0 3px 0 var(--va); }
+.pr-step.on { background: var(--va); border-color: var(--va); color: #fff; }
+.pr-n { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--slate); color: #fff; flex: none; font-size: .85rem; }
+.pr-step.on .pr-n { background: #fff; color: var(--va); }
+.pr-arrow { color: var(--text-2); font-weight: 700; }
+.pr-loop { flex-basis: 100%; color: var(--va); font-weight: 600; font-size: .88rem; margin-top: 2px; }
+.pr-detail { margin-top: 12px; }
+@media (max-width: 560px) { .pr-path { flex-direction: column; align-items: stretch; } .pr-step { max-width: none; } .pr-arrow { align-self: center; transform: rotate(90deg); } }
+
+/* Objectifs et DMAIC */
+.obj-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin: 10px 0 16px; }
+@media (max-width: 760px) { .obj-row { grid-template-columns: repeat(2, 1fr); } }
+.obj { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; background: var(--surface-2); border-radius: var(--radius-s); padding: 12px 8px; font-weight: 600; color: var(--heading); font-size: .9rem; }
+.obj-i { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--va); color: #fff; font-size: 1.15rem; }
+.dmaic { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-top: 18px; }
+.dmaic > div { background: var(--slate); color: #fff; padding: 10px 6px; text-align: center; display: grid; gap: 2px; clip-path: polygon(0 0, 88% 0, 100% 50%, 88% 100%, 0 100%, 12% 50%); }
+.dmaic strong { font: 700 1.2rem var(--font-title); }
+.dmaic span { font-size: .8rem; font-weight: 600; }
+.dmaic small { font-size: .68rem; opacity: .8; }
+@media (max-width: 520px) { .dmaic span { font-size: .66rem; } .dmaic small { display: none; } }
+
+/* Construire la maison */
+.bh-grid { display: grid; gap: 14px; }
+.bh-house svg { width: 100%; max-width: 580px; height: auto; display: block; margin: 0 auto; }
+.bh-zone { cursor: default; }
+.bh-zone.armed { cursor: pointer; }
+.bh-zone.armed .bh-shape { stroke: var(--amber); stroke-width: 3.5; stroke-dasharray: 8 5; animation: bh-pulse 1.2s ease-in-out infinite; }
+.bh-zone.armed:hover .bh-shape, .bh-zone.armed:focus-visible .bh-shape { stroke-width: 6; }
+@keyframes bh-pulse { 50% { stroke-opacity: .45; } }
+.bh-phase { margin: 0 0 4px; }
+.bh-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.bh-chip { padding: 8px 12px; border-radius: 999px; border: 2px solid var(--slate); background: var(--surface); color: var(--heading);
+  font: 600 .88rem var(--font-body); cursor: pointer; box-shadow: 0 2px 0 var(--slate); }
+.bh-chip:hover { background: color-mix(in srgb, var(--amber) 14%, var(--surface)); }
+.bh-chip[aria-pressed="true"] { background: var(--amber); border-color: #C98F14; box-shadow: 0 2px 0 #C98F14; color: #2F2A1A; }
+
+/* Heijunka, standard, autres maisons */
+.hj-seq { display: flex; gap: 3px; margin-top: 4px; flex-wrap: wrap; }
+.hj-seq span { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 4px; font: 700 .75rem var(--font-mono, monospace); color: #fff; }
+.hj-A { background: var(--va); } .hj-B { background: var(--slate); } .hj-C { background: var(--amber); color: #2F2A1A !important; }
+.std-cycle { display: flex; align-items: center; gap: 8px; margin: 12px 0; }
+.std-cycle .card { flex: 1; }
+@media (max-width: 640px) { .std-cycle { flex-direction: column; align-items: stretch; } .std-cycle .pr-arrow { align-self: center; transform: rotate(90deg); } }
+.mini-house { margin: 0; background: var(--surface-2); border-radius: var(--radius-s); padding: 12px; }
+.mini-house svg { width: 100%; height: auto; display: block; }
+.mini-house figcaption { text-align: center; font-weight: 600; color: var(--heading); margin-top: 6px; font-size: .9rem; }

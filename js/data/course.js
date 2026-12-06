@@ -7,8 +7,8 @@ export const chapters = [
     id: "comprendre", num: 1, title: "Comprendre le Lean", days: "Jour 1",
     pitch: "D'où vient le Lean, ce qu'il est (et n'est pas), et la Maison du Lean.",
     modules: [
-      { id: "origines", title: "Origines et définition du Lean", status: "soon", summary: "Du Toyota Production System au Lean Thinking : les 5 principes." },
-      { id: "maison", title: "La Maison du Lean", status: "soon", summary: "Juste-à-temps, Jidoka, Kaizen, Heijunka : l'architecture du système." },
+      { id: "origines", title: "Origines et définition du Lean", status: "available", duration: "30 min", summary: "Deux modèles de production, un siècle d'histoire, l'iceberg et les 5 principes du Lean Thinking." },
+      { id: "maison", title: "La Maison du Lean", status: "available", duration: "30 min", summary: "Le toit, les piliers juste-à-temps et jidoka, les bases heijunka, kaizen et standardisation, et les personnes au cœur." },
     ],
   },
   {

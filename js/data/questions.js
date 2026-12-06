@@ -606,6 +606,20 @@ export const questions = [
     a: [0, 1, 2],
     e: "Deux regards complémentaires : le flux pour le Lean, la variabilité pour Six Sigma.",
   },
+  {
+    id: "or10", theme: "origines",
+    q: "Quelles caractéristiques relèvent du modèle Lean, par opposition au modèle tayloriste-fordien ?",
+    o: ["Délégation et autonomie (empowerment)", "Le bon produit pour chaque client, fidélisation", "Des personnes associées à l'organisation de leur travail", "Forte prescription et surveillance (Command & Control)"],
+    a: [0, 1, 2],
+    e: "Command & Control caractérise le modèle tayloriste-fordien, qui « arrose » avec des grands volumes.",
+  },
+  {
+    id: "or11", theme: "origines",
+    q: "Quel principe du Lean consiste à adopter une vision processus de la suite d'activités qui amène le produit à sa valeur ?",
+    o: ["Identifier le flux de valeur", "Spécifier la valeur", "Favoriser l'écoulement", "Viser la perfection"],
+    a: [0],
+    e: "Principe 2. Outils associés : VSM, lead time, PCE.",
+  },
 
   // ---------- Maison du Lean ----------
   {
@@ -663,6 +677,27 @@ export const questions = [
     o: ["Amélioration continue, par petits pas", "Changement radical en une semaine", "Juste-à-temps", "Zéro défaut"],
     a: [0],
     e: "KAI (changer) + ZEN (bien). Aucun processus n'est jamais pleinement optimisé (Masaaki Imai).",
+  },
+  {
+    id: "ma09", theme: "maison",
+    q: "Que permet l'heijunka ?",
+    o: ["Lisser le volume et la variété (le mix) de la production", "Produire selon la demande réelle pour réduire les stocks", "Éviter les variations de charge", "Produire par gros lots pour limiter les changements de série"],
+    a: [0, 1, 2],
+    e: "Heijunka : lisser la production. Les gros lots créent au contraire des à-coups de charge et du stock.",
+  },
+  {
+    id: "ma10", theme: "maison",
+    q: "Où se trouve le respect des personnes dans la Maison du Lean ?",
+    o: ["Au cœur, avec le Thinking People System", "C'est un troisième pilier", "Sur le toit", "Dans la base standardisation"],
+    a: [0],
+    e: "Le respect des personnes n'est pas un pilier : il est au cœur. Dans le Toyota Way, c'est l'un des deux piliers de valeurs.",
+  },
+  {
+    id: "ma11", theme: "maison",
+    q: "Quelle base de la maison soutient directement le pilier juste-à-temps ?",
+    o: ["L'heijunka", "Le kaizen", "La standardisation", "Les 5S"],
+    a: [0],
+    e: "On ne peut pas tirer un flux qui varie sans cesse : on lisse d'abord. La standardisation est sous le jidoka, le kaizen au centre.",
   },
 
   // ---------- Jidoka ----------
