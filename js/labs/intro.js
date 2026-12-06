@@ -5,14 +5,14 @@ import { esc, shuffle } from "../util.js";
    1. Frise : remettre l'histoire du Lean dans l'ordre
    ===================================================================== */
 const EVENTS = [
-  { y: "1896", t: "Sakichi Toyoda invente le métier à tisser automatique", n: "Il s'arrête seul quand un fil casse : l'idée du jidoka est née." },
-  { y: "1914", t: "Henry Ford met en place des chaînes en flux continu à Highland Park (modèle T)", n: "La production de masse : le modèle tayloriste-fordien." },
-  { y: "1937", t: "Kiichiro Toyoda crée Toyota Motor Corporation", n: "Le constructeur qui donnera son nom au système de production Toyota (TPS)." },
-  { y: "1945", t: "L'industrie japonaise est en faillite", n: "Tout est à reconstruire, avec peu de moyens : impossible de copier la production de masse." },
-  { y: "Années 50", t: "Deming et Juran enseignent la qualité au Japon ; Eiji Toyoda et Ohno visitent les États-Unis", n: "Le TPS se construit à partir de ces apprentissages." },
-  { y: "1973", t: "Premier choc pétrolier : les constructeurs japonais abordent l'Occident", n: "Leur efficacité attire l'attention du monde entier." },
-  { y: "1990", t: "Le MIT (Womack, Jones, Roos) théorise le modèle : naissance du Lean", n: "Le mot « lean » vient de leur livre « The Machine That Changed the World »." },
-  { y: "1996", t: "Le livre « Lean Thinking » formule les 5 principes du Lean", n: "Womack et Jones : de la valeur à la perfection." },
+  { y: "1896", t: "Sakichi Toyoda invente le métier à tisser automatique", n: "Il s'arrête seul quand un fil casse : l'idée du jidoka est née.", h: "On remonte à la fin du XIXᵉ siècle, avant l'automobile : tout commence dans le textile." },
+  { y: "1914", t: "Henry Ford met en place des chaînes en flux continu à Highland Park (modèle T)", n: "La production de masse : le modèle tayloriste-fordien.", h: "Juste avant la Première Guerre mondiale, l'automobile américaine invente la production de masse." },
+  { y: "1937", t: "Kiichiro Toyoda crée Toyota Motor Corporation", n: "Le constructeur qui donnera son nom au système de production Toyota (TPS).", h: "Entre les deux guerres, une entreprise de métiers à tisser se lance dans l'automobile." },
+  { y: "1945", t: "L'industrie japonaise est en faillite", n: "Tout est à reconstruire, avec peu de moyens : impossible de copier la production de masse.", h: "Fin de la Seconde Guerre mondiale : le Japon sort ruiné du conflit." },
+  { y: "Années 50", t: "Deming et Juran enseignent la qualité au Japon ; Eiji Toyoda et Ohno visitent les États-Unis", n: "Le TPS se construit à partir de ces apprentissages.", h: "Pour se reconstruire, le Japon apprend : des experts américains viennent, des dirigeants japonais partent observer." },
+  { y: "1973", t: "Premier choc pétrolier : les constructeurs japonais abordent l'Occident", n: "Leur efficacité attire l'attention du monde entier.", h: "Une crise mondiale de l'énergie rend précieuses les voitures sobres et fiables." },
+  { y: "1990", t: "Le MIT (Womack, Jones, Roos) théorise le modèle : naissance du Lean", n: "Le mot « lean » vient de leur livre « The Machine That Changed the World ».", h: "Des chercheurs américains étudient pourquoi l'automobile japonaise réussit, et lui donnent un nom." },
+  { y: "1996", t: "Le livre « Lean Thinking » formule les 5 principes du Lean", n: "Womack et Jones : de la valeur à la perfection.", h: "Dernière étape : les mêmes auteurs transforment le modèle en une démarche applicable partout." },
 ];
 const EXTRA = [
   { y: "1940–1945", t: "Programme TWI (Training Within Industry) aux États-Unis", after: "1937" },
@@ -22,14 +22,15 @@ const EXTRA = [
 
 export function mountTimeline(root) {
   const pool = shuffle(EVENTS.map((e, i) => ({ ...e, i })));
-  let next = 0, errs = 0, fb = "";
+  let next = 0, errs = 0, stepErrs = 0, showHint = false, fb = "";
   const wrong = new Set();
   root.innerHTML = `
     <div class="lab-head"><span class="tag">Exercice</span><h3>Une histoire de plus d'un siècle</h3></div>
     <p class="muted">Touche les événements <strong>dans l'ordre chronologique</strong>, du plus ancien au plus récent. Chacun rejoint la frise avec sa date.</p>
     <div class="tl-wrap">
       <ol class="tl-line" data-line></ol>
-      <div><p class="tl-ask" data-ask></p><div class="tl-pool" data-pool></div><p data-fb></p></div>
+      <div><div class="tl-askrow"><p class="tl-ask" data-ask></p><button class="btn btn-ghost btn-sm" data-hint>💡 Indice</button></div>
+        <p class="tl-hint" data-hinttxt hidden></p><div data-fb></div><div class="tl-pool" data-pool></div></div>
     </div>
     <div data-end></div>`;
   function render() {
@@ -42,8 +43,14 @@ export function mountTimeline(root) {
       <span class="tl-year mono">${e.y}</span><span class="tl-txt">${esc(e.t)}${e.n ? `<small>${esc(e.n)}</small>` : ""}</span></li>`).join("")
       || `<li class="tl-empty"><span class="tl-txt muted">La frise est vide : quel événement vient en premier ?</span></li>`;
     root.querySelector("[data-ask]").textContent = all ? "" : next === 0 ? "Quel est le plus ancien ?" : "Et ensuite ?";
+    const help = stepErrs >= 2;
+    root.querySelector("[data-hint]").hidden = all || showHint || help;
+    const ht = root.querySelector("[data-hinttxt]");
+    ht.hidden = all || !(showHint || help);
+    if (!all) ht.innerHTML = `<strong>Indice :</strong> ${esc(EVENTS[next].h)}`
+      + (help ? `<br><strong>Indication :</strong> la bonne réponse est entourée en orange.` : "");
     root.querySelector("[data-pool]").innerHTML = pool.filter((e) => e.i >= next).map((e) =>
-      `<button class="iw-opt${wrong.has(e.i) ? " shake" : ""}" data-ev="${e.i}">${esc(e.t)}</button>`).join("");
+      `<button class="iw-opt${wrong.has(e.i) ? " shake" : ""}${help && e.i === next ? " tl-good" : ""}" data-ev="${e.i}">${esc(e.t)}</button>`).join("");
     root.querySelector("[data-fb]").innerHTML = fb;
     root.querySelector(".tl-wrap").classList.toggle("done", all);
     root.querySelector("[data-end]").innerHTML = all ? `
@@ -51,12 +58,13 @@ export function mountTimeline(root) {
       Le Lean naît d'un système industriel japonais (le TPS), construit en réponse à une contrainte forte et nourri par des idées venues d'ailleurs (Ford, Deming, TWI),
       puis théorisé par le MIT. Aujourd'hui, il s'applique partout : <strong>produire, c'est créer</strong> un produit, un service ou une information.</p></div>` : "";
   }
+  root.querySelector("[data-hint]").addEventListener("click", () => { showHint = true; render(); });
   root.querySelector("[data-pool]").addEventListener("click", (e) => {
     const b = e.target.closest("[data-ev]"); if (!b) return;
     const i = +b.dataset.ev;
     wrong.clear();
-    if (i === next) { next++; fb = ""; }
-    else { errs++; wrong.add(i); fb = `<span class="yama-feedback ko" style="display:block;margin:8px 0 0">✗ Pas encore : « ${esc(EVENTS[i].t)} » vient plus tard.</span>`; }
+    if (i === next) { next++; fb = ""; stepErrs = 0; showHint = false; }
+    else { errs++; stepErrs++; wrong.add(i); fb = `<span class="yama-feedback ko" style="display:block;margin:0 0 10px;min-height:0">✗ Pas encore : « ${esc(EVENTS[i].t)} » vient plus tard.</span>`; }
     render();
   });
   render();

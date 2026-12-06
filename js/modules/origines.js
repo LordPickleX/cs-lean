@@ -76,7 +76,7 @@ export const module = {
           ${twoModels}
         </div>
         <div class="lab" data-lab="models"></div>
-        <div class="table-wrap" style="margin-top:16px"><table class="data">
+        <div class="table-wrap table-fit" style="margin-top:16px"><table class="data">
           <thead><tr><th></th><th>Modèle tayloriste-fordien</th><th>Modèle Lean</th></tr></thead>
           <tbody>
             <tr><th>Typologie</th><td>Production de masse, grands volumes, faible différenciation</td><td>Production personnalisée, faibles volumes, forte personnalisation</td></tr>
