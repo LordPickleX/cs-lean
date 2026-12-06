@@ -60,7 +60,7 @@ export function mountYamazumi(root) {
     <div class="yama-layout">
       <div class="yama-chart">
         <svg viewBox="0 0 420 300" role="img" aria-label="Diagramme Yamazumi" data-chart></svg>
-        <div class="legend" style="justify-content:center"><span><i style="background:var(--va)"></i>VA</span><span><i style="background:var(--nvne)"></i>NVNE</span><span><i style="background:var(--waste)"></i>NVA</span><span><i style="background:var(--amber)"></i>Takt time</span></div>
+        <div class="legend" style="justify-content:center;margin-top:10px"><span><i style="background:var(--va)"></i>VA</span><span><i style="background:var(--nvne)"></i>NVNE</span><span><i style="background:var(--waste)"></i>NVA</span><span><i style="background:var(--amber)"></i>Takt time</span></div>
         <div class="yama-score" data-score></div>
       </div>
       <div>

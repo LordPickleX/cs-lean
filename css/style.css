@@ -316,6 +316,10 @@ a.module-card:hover::after { background: var(--va); color: #fff; }
 .module-hero .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
 .section { padding: 8px 0 48px; border-bottom: 1px solid var(--border); margin-bottom: 40px; }
 .section:last-of-type { border-bottom: 0; }
+/* Rythme vertical des sections : un espace régulier entre blocs successifs (spécificité nulle : toute règle plus précise l'emporte). */
+:where(.section, .section > div:not([class])) > :where(:not(.step-label, h2, h3, h4)) + :where(:not(h2, h3, h4)) { margin-top: 16px; }
+:where(.section) > :where(h3, h4) + :where(.quote, .callout, .grid, .card) { margin-top: 12px; }
+:is(.quote, .callout, .grid, .card, .table-wrap, figure) + p { margin-top: 16px; }
 .section > .step-label { font: 600 .75rem var(--font-mono); color: var(--text-2); letter-spacing: .08em; text-transform: uppercase; }
 .section .intro { font-size: 1.08rem; color: var(--text-2); max-width: 46em; }
 
@@ -983,8 +987,9 @@ footer.site-footer { max-width: var(--max); margin: 0 auto; padding: 24px 20px 1
 .hj-seq { display: flex; gap: 3px; margin-top: 4px; flex-wrap: wrap; }
 .hj-seq span { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 4px; font: 700 .75rem var(--font-mono, monospace); color: #fff; }
 .hj-A { background: var(--va); } .hj-B { background: var(--slate); } .hj-C { background: var(--amber); color: #2F2A1A !important; }
-.std-cycle { display: flex; align-items: center; gap: 8px; margin: 12px 0; }
+.std-cycle { display: flex; align-items: stretch; gap: 8px; margin: 12px 0; }
 .std-cycle .card { flex: 1; }
+.std-cycle > :not(.card) { align-self: center; }
 @media (max-width: 640px) { .std-cycle { flex-direction: column; align-items: stretch; } .std-cycle .pr-arrow { align-self: center; transform: rotate(90deg); } }
 .mini-house { margin: 0; background: var(--surface-2); border-radius: var(--radius-s); padding: 12px; }
 .mini-house svg { width: 100%; height: auto; display: block; }
