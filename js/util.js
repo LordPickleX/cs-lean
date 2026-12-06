@@ -27,13 +27,18 @@ if (typeof CanvasRenderingContext2D !== "undefined" && !CanvasRenderingContext2D
   };
 }
 
+// Le canvas est dessiné en coordonnées logiques (width × height) mais sa mémoire d'image suit la taille
+// réellement affichée × la densité de l'écran : un pixel dessiné = un pixel physique, donc un rendu net
+// (sur un écran large, le canvas est étiré ; sur iPhone, la densité est de 3).
 export function setupCanvas(canvas, width, height) {
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  canvas.width = width * dpr;
-  canvas.height = height * dpr;
+  const dpr = Math.min(window.devicePixelRatio || 1, 3);
   canvas.style.aspectRatio = `${width} / ${height}`;
+  const shown = canvas.getBoundingClientRect().width || canvas.parentElement?.clientWidth || width;
+  const scale = Math.min(4, Math.max(1, (shown * dpr) / width));
+  canvas.width = Math.round(width * scale);
+  canvas.height = Math.round(height * scale);
   const ctx = canvas.getContext("2d");
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
   return ctx;
 }
 

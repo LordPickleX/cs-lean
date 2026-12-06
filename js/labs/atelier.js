@@ -20,7 +20,7 @@ export const LAYOUTS = {
 export const BASE = {
   lot: 5, layout: "scattered", logisticians: 1, pull: false, kanban: 1,
   times: [2, 2, 4.2, 3.4, 2, 1.6],   // secondes par pièce et par poste
-  scrap: 0.02, nc: 0.12, material: 34, check: 0,
+  scrap: 0.02, nc: 0.12, preload: 0, check: 0,
 };
 
 export const IMPROVEMENTS = [
@@ -31,7 +31,7 @@ export const IMPROVEMENTS = [
   { id: "std", t: "Standard au poste + poka-yoke", s: "Standard + poka-yoke", d: "Pièce modèle, gestes standard et détrompeurs : moins de rebuts et de défauts.", apply: (c) => ({ ...c, scrap: 0.003, nc: 0.008 }) },
   { id: "lot10", t: "Lots de 10", s: "Lots de 10", d: "Moins de manutentions : on attend d'avoir 10 pièces avant de les passer.", trap: true, apply: (c) => ({ ...c, lot: 10 }) },
   { id: "bonus", t: "Prime au rendement individuel", s: "Prime individuelle", d: "Chaque opérateur est payé à la pièce pour aller plus vite.", trap: true, apply: (c) => ({ ...c, times: c.times.map((x) => x * 0.92), scrap: c.scrap + 0.015, nc: c.nc + 0.08 }) },
-  { id: "buffer", t: "Stock tampon de sécurité", s: "Stock tampon", d: "Lancer plus de kits et autoriser 2 lots d'avance entre les postes, pour ne jamais manquer.", trap: true, apply: (c) => ({ ...c, material: 50, kanban: 2 }) },
+  { id: "buffer", t: "Stock tampon de sécurité", s: "Stock tampon", d: "Constituer d'avance un stock de 10 pièces devant le poste 3 et autoriser 2 lots d'avance entre les postes, pour qu'il ne manque jamais de rien.", trap: true, apply: (c) => ({ ...c, preload: 10, kanban: 2 }) },
   { id: "logist2", t: "Recruter un 2e logisticien", s: "2e logisticien", d: "Deux personnes pour transporter les lots entre les postes.", trap: true, apply: (c) => ({ ...c, logisticians: 2 }) },
   { id: "check", t: "Contrôle qualité à chaque poste", s: "Contrôle à chaque poste", d: "Chaque opérateur vérifie la pièce reçue avant de travailler.", trap: true, apply: (c) => ({ ...c, check: 0.6, nc: c.nc * 0.5 }) },
 ];
@@ -54,21 +54,19 @@ export function simulateAtelier(cfg, seed = 11) {
   const delivered = [], frames = [];
   const limit = cfg.lot * cfg.kanban; // kanban : en-cours maximum entre deux postes
 
+  // Stock tampon : pièces fabriquées d'avance, posées devant le goulot P3 (lancées à t = 0).
+  const newPiece = () => {
+    const p = { start: t, id: released++ };
+    scrapAcc += cfg.scrap * n;
+    if (scrapAcc >= 1) { scrapAcc -= 1; p.scrapAt = SCRAP_AT[p.id % 200]; }
+    else { ncAcc += cfg.nc; if (ncAcc >= 1) { ncAcc -= 1; p.nc = true; } }
+    return p;
+  };
+  for (let i = 0; i < cfg.preload; i++) { const p = newPiece(); if (p.scrapAt !== undefined && p.scrapAt < 2) p.scrapAt = 2; inQ[2].push(p); }
   const carriedFrom = (k) => men.reduce((a, m) => a + (m.job && m.job.from === k ? m.carry.length : 0), 0) + hand.filter((x) => x.from === k).reduce((a, x) => a + x.p.length, 0);
   const downstreamLoad = (k) => outB[k].length + (k + 1 < n ? inQ[k + 1].length : 0) + carriedFrom(k);
-  // Plus rien ne peut arriver au poste k : on laisse partir un lot incomplet.
-  const upstreamEmpty = (k) => {
-    if (cfg.pull) return false;
-    if (released < cfg.material) return false;
-    for (let j = 0; j <= k; j++) if (busy[j] || inQ[j].length || (j < k && (outB[j].length || carriedFrom(j)))) return false;
-    return true;
-  };
-  const releasable = (k) => {
-    const c = outB[k].length;
-    if (!c) return 0;
-    if (upstreamEmpty(k) && !busy[k]) return c;
-    return Math.floor(c / cfg.lot) * cfg.lot;
-  };
+  // Un lot part quand il est complet. En flux poussé, le poste 1 produit sans s'arrêter : les lots se complètent toujours.
+  const releasable = (k) => Math.floor(outB[k].length / cfg.lot) * cfg.lot;
   const arrive = (k, pieces) => {
     if (k >= n) { pieces.forEach((p) => { p.done = t; delivered.push(p); }); if (firstLot === null) firstLot = t; }
     else inQ[k].push(...pieces);
@@ -95,14 +93,11 @@ export function simulateAtelier(cfg, seed = 11) {
       if (!busy[k] && (!cfg.pull || downstreamLoad(k) < limit)) {
         const dur = (p) => (cfg.times[k] + cfg.check) * NOISE[p.id % 200][k];
         if (k === 0) {
-          if (cfg.pull || released < cfg.material) {
+          {
             // Rebut et défaut décidés pièce par pièce, dans l'ordre de lancement, au taux prévu (pas de tirage au sort) :
             // les mêmes pièces sont touchées quelle que soit l'organisation, donc les rounds restent comparables.
-            const p = { start: t, id: released };
-            scrapAcc += cfg.scrap * n;
-            if (scrapAcc >= 1) { scrapAcc -= 1; p.scrapAt = SCRAP_AT[p.id % 200]; }
-            else { ncAcc += cfg.nc; if (ncAcc >= 1) { ncAcc -= 1; p.nc = true; } }
-            busy[0] = { p, left: dur(p) }; released++;
+            const p = newPiece();
+            busy[0] = { p, left: dur(p) };
           }
         }
         else if (inQ[k].length) { const p = inQ[k].shift(); busy[k] = { p, left: dur(p) }; }
@@ -139,7 +134,6 @@ export function simulateAtelier(cfg, seed = 11) {
       d: delivered.length, s: scrapped, tr: trips,
     });
     t = Math.round((t + DT) * 10) / 10;
-    if (!cfg.pull && released >= cfg.material && !busy.some(Boolean) && !hand.length && !men.some((m) => m.carry.length || m.job) && inQ.every((q) => !q.length) && outB.every((q) => !q.length)) break;
   }
   const lts = delivered.map((p) => p.done - p.start);
   const conf = delivered.length ? (delivered.filter((p) => !p.nc).length / delivered.length) * 100 : 0;
@@ -194,8 +188,8 @@ export function analyse(id, before, after, rb, ra) {
     case "lot10": return { v: "ko", txt: `Moins de manutentions, mais chaque pièce attend que 9 autres soient finies : premier lot ${d(rb.first, ra.first)}, lead time ${d(rb.lt, ra.lt)}.` };
     case "bonus": return { v: "ko", txt: `Chacun va 8 % plus vite, mais la qualité s'effondre : conformes ${d(rb.conf, ra.conf, pct)}, rebuts ${rb.scrapped} → ${ra.scrapped}.
       On optimise le poste, pas le flux, et l'objectif individuel pousse à produire même sans besoin.` };
-    case "buffer": return { v: "ko", txt: `Plus de pièces lancées, c'est plus d'en-cours (${d(rb.wip, ra.wip, (x) => fmt(x, 1))}) et un lead time plus long (${d(rb.lt, ra.lt)}).
-      Le stock rassure, mais il cache les problèmes.` };
+    case "buffer": return { v: "ko", txt: `${ra.total !== null && rb.total !== null && ra.total < rb.total - 3 ? `Le temps baisse (${d(rb.total, ra.total)}) parce que 10 pièces étaient déjà fabriquées : c'est un trompe-l'œil. ` : ""}Plus de stock, c'est plus d'en-cours
+      (${d(rb.wip, ra.wip, (x) => fmt(x, 1))}) et un lead time plus long (${d(rb.lt, ra.lt)}) : les pièces dorment devant le goulot. Le stock rassure, mais il cache les problèmes.` };
     case "logist2": return scattered
       ? { v: "ko", txt: `Fausse bonne idée : le temps baisse un peu (${d(rb.total, ra.total)}), mais on paie une personne de plus pour un gaspillage, le transport.
           Rapprocher les postes le supprime, sans coût.` }
@@ -475,6 +469,12 @@ export function mountAtelier(root) {
   root.querySelector("[data-fast]").addEventListener("click", () => playing?.fast());
   root.querySelector("[data-skip]").addEventListener("click", () => playing?.skip());
   whenVisible(root, () => (visible = true), () => (visible = false));
-  window.addEventListener("resize", () => { if (root.isConnected && !playing) redraw(); });
+  // Nouvelle taille d'affichage (rotation, fenêtre) : on recalcule la résolution du canvas pour rester net.
+  let shownW = canvas.clientWidth;
+  window.addEventListener("resize", () => {
+    if (!root.isConnected) return;
+    if (canvas.clientWidth && Math.abs(canvas.clientWidth - shownW) > 2) { shownW = canvas.clientWidth; setupCanvas(canvas, W, H); redraw(); }
+    else if (!playing) redraw();
+  });
   reset();
 }
