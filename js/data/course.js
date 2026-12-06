@@ -1,0 +1,73 @@
+// Architecture du cours.
+// status : "available" (module prêt) · "soon" (contenu du cours disponible, module à construire)
+//          · "locked" (partie du cours pas encore disponible : jours 5 à 8)
+
+export const chapters = [
+  {
+    id: "comprendre", num: 1, title: "Comprendre le Lean", days: "Jour 1",
+    pitch: "D'où vient le Lean, ce qu'il est (et n'est pas), et la Maison du Lean.",
+    modules: [
+      { id: "origines", title: "Origines et définition du Lean", status: "soon", summary: "Du Toyota Production System au Lean Thinking : les 5 principes." },
+      { id: "maison", title: "La Maison du Lean", status: "soon", summary: "Juste-à-temps, Jidoka, Kaizen, Heijunka : l'architecture du système." },
+    ],
+  },
+  {
+    id: "flux", num: 2, title: "Voir le flux", days: "Jour 1",
+    pitch: "Repérer la valeur, les gaspillages et ce qui freine l'écoulement.",
+    modules: [
+      { id: "flux-gaspillages", title: "Flux et gaspillages", status: "available", duration: "45 min", summary: "VA / NVA / NVNE, les 3M, les 8 muda (TIMWOODS) et le vocabulaire du flux." },
+      { id: "juste-a-temps", title: "Juste-à-temps", status: "available", duration: "50 min", summary: "Takt time, kanban, flux tiré et heijunka : produire la bonne quantité, au bon moment." },
+      { id: "jidoka", title: "Jidoka et qualité", status: "soon", summary: "Autonomation, andon, poka-yoke, Ishikawa et 5 Pourquoi." },
+      { id: "trs-tpm", title: "TRS et TPM", status: "soon", summary: "Mesurer la performance d'un équipement et le maintenir." },
+    ],
+  },
+  {
+    id: "stabiliser", num: 3, title: "Stabiliser", days: "Jours 2 et 3",
+    pitch: "Créer un environnement stable : ordre, standards et routines.",
+    modules: [
+      { id: "5s", title: "Les 5S", status: "soon", summary: "Trier, ranger, nettoyer, standardiser, maintenir." },
+      { id: "standard", title: "Le standard et TWI", status: "soon", summary: "La meilleure méthode connue, partagée et reproductible." },
+      { id: "routines", title: "Routines de management et AIC", status: "soon", summary: "Animations à intervalles courts et management visuel." },
+    ],
+  },
+  {
+    id: "ameliorer", num: 4, title: "Améliorer", days: "Jours 2 et 3",
+    pitch: "Résoudre les problèmes avec méthode et réduire les temps de changement.",
+    modules: [
+      { id: "pdca", title: "Le PDCA", status: "soon", summary: "La roue de Deming et la boîte à outils en 7 étapes." },
+      { id: "a3", title: "A3 et résolution de problème", status: "soon", summary: "Raconter un problème et sa solution sur une page." },
+      { id: "smed", title: "SMED", status: "soon", summary: "Changer de série en moins de dix minutes." },
+    ],
+  },
+  {
+    id: "cartographier", num: 5, title: "Cartographier", days: "Jours 3 et 4",
+    pitch: "Dessiner la chaîne de valeur pour trouver où agir.",
+    modules: [
+      { id: "sipoc", title: "SIPOC", status: "soon", summary: "Vue macro d'un processus : fournisseurs, entrées, processus, sorties, clients." },
+      { id: "vsm", title: "Value Stream Mapping", status: "soon", summary: "Cartographier les flux de matières et d'informations." },
+      { id: "takt-goulot", title: "Takt time, goulot et contraintes", status: "soon", summary: "Lead time, PCE, loi de Little et capacité du goulot." },
+      { id: "cas-vsm", title: "Étude de cas VSM", status: "soon", summary: "De l'état actuel à l'état futur, en 5 étapes." },
+    ],
+  },
+  {
+    id: "six-sigma", num: 6, title: "Six Sigma", days: "Jours 5 et 6", locked: true,
+    pitch: "Mesurer et réduire la variabilité d'un processus.",
+    modules: [
+      { id: "stats", title: "Statistiques de base", status: "locked" },
+      { id: "cartes-controle", title: "Cartes de contrôle", status: "locked" },
+      { id: "catapulte", title: "Atelier Catapulte", status: "locked" },
+    ],
+  },
+  {
+    id: "dmaic", num: 7, title: "Projet DMAIC", days: "Jours 6 à 8", locked: true,
+    pitch: "Conduire un projet de bout en bout et adopter la posture du manager L6S.",
+    modules: [
+      { id: "dmaic-intro", title: "La démarche DMAIC", status: "locked" },
+      { id: "posture", title: "Posture du manager L6S", status: "locked" },
+      { id: "cas-dmaic", title: "Étude de cas DMAIC", status: "locked" },
+    ],
+  },
+];
+
+export const allModules = chapters.flatMap((c) => c.modules.map((m) => ({ ...m, chapter: c })));
+export const findModule = (id) => allModules.find((m) => m.id === id);

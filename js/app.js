@@ -1,0 +1,275 @@
+import { chapters, allModules, findModule } from "./data/course.js";
+import { glossary } from "./data/glossary.js";
+import { questions } from "./data/questions.js";
+import { tools } from "./data/tools.js";
+import { formulas } from "./data/formulas.js";
+import { store } from "./storage.js";
+import { esc } from "./util.js";
+import { renderExam } from "./exam.js";
+import { houseSVG, bindHouse, houseLegend } from "./house.js";
+import { renderTools } from "./views/tools.js";
+import { renderFormulas } from "./views/formulas.js";
+import { renderFlashcards } from "./views/flashcards.js";
+
+const app = document.getElementById("app");
+const moduleLoaders = {
+  "flux-gaspillages": () => import("./modules/flux-gaspillages.js"),
+  "juste-a-temps": () => import("./modules/juste-a-temps.js"),
+};
+
+/* ---------------- Thème ---------------- */
+document.getElementById("theme-toggle").addEventListener("click", toggleTheme);
+function toggleTheme() {
+  const t = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  document.documentElement.dataset.theme = t;
+  localStorage.setItem("lss-theme", t);
+}
+
+/* ---------------- Routeur ---------------- */
+let cleanup = null;
+async function route() {
+  cleanup?.(); cleanup = null;
+  const [path, query] = location.hash.replace(/^#/, "").split("?");
+  const params = new URLSearchParams(query || "");
+  const parts = (path || "/").split("/").filter(Boolean);
+  const nav = parts[0] || "home";
+  const navKey = nav === "module" ? "parcours" : nav;
+  const inMore = ["outils", "formules", "lexique"].includes(navKey);
+  document.querySelectorAll("[data-nav]").forEach((a) => {
+    const on = a.dataset.nav === navKey || (inMore && a.dataset.nav === "plus" && a.closest(".tabbar"));
+    on ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current");
+  });
+
+  window.scrollTo(0, 0);
+  if (nav === "home") renderHome();
+  else if (nav === "parcours") renderParcours();
+  else if (nav === "module") await renderModule(parts[1]);
+  else if (nav === "examen") cleanup = renderExam(app, params);
+  else if (nav === "outils") renderTools(app, params);
+  else if (nav === "formules") renderFormulas(app, params);
+  else if (nav === "flashcards") renderFlashcards(app);
+  else if (nav === "lexique") renderLexique();
+  else if (nav === "plus") renderMore();
+  else renderNotFound();
+  app.focus({ preventScroll: true });
+}
+window.addEventListener("hashchange", route);
+route();
+
+function goTool(id) {
+  const t = tools.find((x) => x.id === id);
+  const m = findModule(t?.m);
+  location.hash = m?.status === "available" ? `#/module/${m.id}` : `#/outils?t=${id}`;
+}
+
+/* ---------------- Accueil ---------------- */
+function renderHome() {
+  const avail = allModules.filter((m) => m.status === "available");
+  const totalLean = allModules.filter((m) => m.status !== "locked").length;
+  const quizzes = avail.map((m) => store.moduleQuiz(m.id)).filter(Boolean);
+  app.innerHTML = `
+    <section class="hero reveal">
+      <div>
+        <span class="eyebrow">Lean Six Sigma · cours interactif</span>
+        <h1>Comprendre le Lean en le voyant fonctionner.</h1>
+        <p class="lead">Des concepts clés expliqués simplement, des simulations pour les manipuler, et des outils de révision pour le QCM final.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#/module/flux-gaspillages">Commencer le parcours →</a>
+          <a class="btn btn-ghost" href="#/examen">Examen blanc</a>
+        </div>
+      </div>
+      <div class="card house" style="padding:14px">
+        ${houseSVG()}
+        ${houseLegend}
+      </div>
+    </section>
+
+    <section class="stats">
+      <div class="card info stat"><div class="v">${avail.length} / ${totalLean}</div><div class="muted">modules Lean disponibles</div></div>
+      <div class="card info stat"><div class="v">${questions.length}</div><div class="muted">questions dans la banque du QCM</div></div>
+      <div class="card info stat"><div class="v">${quizzes.length ? `${quizzes.reduce((a, q) => a + q.score, 0)} / ${quizzes.reduce((a, q) => a + q.total, 0)}` : "–"}</div><div class="muted">meilleur score aux quiz de modules</div></div>
+    </section>
+
+    <section style="margin-bottom:48px">
+      <span class="eyebrow">Réviser</span>
+      <h2>Quatre façons de s'entraîner</h2>
+      <div class="grid grid-2" style="margin-top:16px">
+        <a class="tile" href="#/examen"><h3>Examen blanc</h3><span class="muted">QCM au format de l'examen, filtrés par thème, avec ou sans chrono.</span></a>
+        <a class="tile" href="#/flashcards"><h3>Flashcards</h3><span class="muted">Définitions, outils, muda et formules en cartes recto/verso.</span></a>
+        <a class="tile" href="#/formules"><h3>Formules et exercices</h3><span class="muted">${formulas.length} formules, et des énoncés générés avec des données pièges.</span></a>
+        <a class="tile" href="#/outils"><h3>Boîte à outils</h3><span class="muted">${tools.length} outils placés dans la Maison du Lean et reliés aux 5 principes.</span></a>
+      </div>
+    </section>
+
+    <section style="margin-bottom:48px">
+      <span class="eyebrow">Le parcours</span>
+      <h2>Du Lean au projet DMAIC</h2>
+      <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-top:16px">
+        ${chapters.map((c) => c.locked
+          ? `<div class="tile disabled" aria-disabled="true"><span class="chip nvne" style="align-self:flex-start">Bientôt</span><h3 style="font-size:1rem">${c.num}. ${esc(c.title)}</h3></div>`
+          : `<a href="#/parcours#ch-${c.id}" class="tile"><span class="chip va" style="align-self:flex-start">${c.days}</span><h3 style="font-size:1rem">${c.num}. ${esc(c.title)}</h3></a>`).join("")}
+      </div>
+    </section>
+
+    <section>
+      <span class="eyebrow">Comment ça marche</span>
+      <h2>Chaque module suit le même rythme</h2>
+      <div class="grid grid-3" style="margin-top:16px">
+        ${[
+          ["Accroche", "Une situation concrète pour poser le problème."],
+          ["Concept", "Les définitions et formulations clés du cours, en clair."],
+          ["Labo", "Une simulation ou un jeu pour manipuler l'idée."],
+          ["Cas", "Un exemple réel, illustré en dessins stylisés."],
+          ["Quiz", "Des questions au format de l'examen."],
+          ["À retenir", "L'essentiel en quelques phrases."],
+        ].map(([t, d], i) => `<div class="card info" style="padding:18px"><span class="mono muted">${String(i + 1).padStart(2, "0")}</span><h3 style="margin:6px 0 4px">${t}</h3><p class="muted" style="margin:0;font-size:.92rem">${d}</p></div>`).join("")}
+      </div>
+    </section>`;
+  bindHouse(app.querySelector(".house"), {
+    onZone: (z) => (location.hash = z === "jat" ? "#/module/juste-a-temps" : `#/outils?z=${z}`),
+    onTool: goTool,
+  });
+}
+
+/* ---------------- Parcours ---------------- */
+function renderParcours() {
+  app.innerHTML = `
+    <span class="eyebrow">Parcours</span>
+    <h1>Le cours, module par module</h1>
+    <p class="muted" style="max-width:44em">Les chapitres 1 à 5 couvrent le Lean (jours 1 à 4). Les chapitres Six Sigma et DMAIC (jours 5 à 8)
+    apparaîtront dès que leur contenu sera disponible.</p>
+    <div class="legend" style="margin:6px 0 24px"><span><i style="background:var(--va)"></i>Module disponible : cliquable</span><span><i style="background:var(--nvne)"></i>En préparation</span></div>
+    ${chapters.map((c) => `
+      <section class="chapter ${c.locked ? "locked" : ""}" id="ch-${c.id}">
+        <div class="chapter-head">
+          <span class="chapter-num">${c.num}</span>
+          <h2 style="margin:0">${esc(c.title)}</h2>
+          <span class="chip">${c.days}</span>
+          ${c.locked ? `<span class="chip nvne">Contenu à venir</span>` : ""}
+        </div>
+        <p class="muted" style="margin:-4px 0 14px">${esc(c.pitch)}</p>
+        <div class="modules">
+          ${c.modules.map((m) => {
+            const q = store.moduleQuiz(m.id);
+            const seen = store.seenSections(m.id).length;
+            if (m.status === "available") return `
+              <a class="module-card" href="#/module/${m.id}">
+                <span class="chip va" style="align-self:flex-start">Disponible</span>
+                <h3>${esc(m.title)}</h3>
+                <p class="muted" style="margin:0;font-size:.9rem">${esc(m.summary || "")}</p>
+                <div class="meta"><span class="chip">⏱ ${m.duration}</span>${seen ? `<span class="chip">${seen} sections vues</span>` : ""}${q ? `<span class="chip va">Quiz ${q.score}/${q.total}</span>` : ""}</div>
+              </a>`;
+            return `
+              <div class="module-card soon" aria-disabled="true">
+                <span class="chip nvne" style="align-self:flex-start">${m.status === "locked" ? "Indisponible" : "En préparation"}</span>
+                <h3>${esc(m.title)}</h3>
+                ${m.summary ? `<p class="muted" style="margin:0;font-size:.9rem">${esc(m.summary)}</p>` : ""}
+              </div>`;
+          }).join("")}
+        </div>
+      </section>`).join("")}`;
+  const anchor = location.hash.split("#")[2];
+  if (anchor) setTimeout(() => document.getElementById(anchor)?.scrollIntoView({ behavior: "smooth" }), 50);
+}
+
+/* ---------------- Module ---------------- */
+async function renderModule(id) {
+  const meta = findModule(id);
+  if (!meta || meta.status !== "available" || !moduleLoaders[id]) return renderNotFound();
+  app.innerHTML = `<p class="muted">Chargement…</p>`;
+  const { module } = await moduleLoaders[id]();
+  const seen = new Set(store.seenSections(id));
+  const S = module.sections;
+  const i = allModules.filter((m) => m.status === "available").findIndex((m) => m.id === id);
+  const next = allModules.filter((m) => m.status === "available")[i + 1];
+
+  app.innerHTML = `
+    <header class="module-hero reveal">
+      <div class="chips"><span class="chip">Chapitre ${meta.chapter.num} · ${esc(meta.chapter.title)}</span><span class="chip">${meta.chapter.days}</span><span class="chip">⏱ ${meta.duration}</span></div>
+      <h1>${esc(meta.title)}</h1>
+      <p class="muted" style="font-size:1.1rem;max-width:40em">${esc(meta.summary)}</p>
+    </header>
+    <div class="module-layout">
+      <nav class="toc" aria-label="Sections du module">
+        <div class="toc-title eyebrow" style="padding-left:10px">Sommaire</div>
+        <ol>${S.map((s) => `<li><a href="#/module/${id}" data-sec="${s.id}" class="${seen.has(s.id) ? "seen" : ""}">${esc(s.title)}</a></li>`).join("")}</ol>
+        <div class="progress"><span style="width:${(seen.size / S.length) * 100}%"></span></div>
+      </nav>
+      <div>
+        ${S.map((s, k) => `
+          <section class="section" id="sec-${s.id}" data-sec="${s.id}">
+            <div class="step-label">${String(k + 1).padStart(2, "0")} / ${String(S.length).padStart(2, "0")}</div>
+            <h2>${esc(s.title)}</h2>
+            ${s.html}
+          </section>`).join("")}
+        ${next ? `<a class="tile" href="#/module/${next.id}" style="margin-top:8px"><span class="eyebrow" style="margin:0">Module suivant</span><h3>${esc(next.title)}</h3><span class="muted">${esc(next.summary)}</span></a>` : ""}
+      </div>
+    </div>`;
+
+  app.querySelectorAll(".toc a").forEach((a) => a.addEventListener("click", (e) => {
+    e.preventDefault();
+    document.getElementById(`sec-${a.dataset.sec}`).scrollIntoView({ behavior: "smooth" });
+  }));
+
+  S.forEach((s) => s.mount?.(document.getElementById(`sec-${s.id}`)));
+
+  const bar = app.querySelector(".toc .progress span");
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((e) => {
+      if (!e.isIntersecting) return;
+      const sid = e.target.dataset.sec;
+      app.querySelectorAll(".toc a").forEach((a) => a.classList.toggle("active", a.dataset.sec === sid));
+      app.querySelector(`.toc a[data-sec="${sid}"]`)?.scrollIntoView({ block: "nearest", inline: "center" });
+      if (!seen.has(sid)) {
+        seen.add(sid);
+        store.markSection(id, sid);
+        app.querySelector(`.toc a[data-sec="${sid}"]`)?.classList.add("seen");
+        bar.style.width = `${(seen.size / S.length) * 100}%`;
+      }
+    });
+  }, { rootMargin: "-35% 0px -55% 0px" });
+  app.querySelectorAll("section.section").forEach((s) => io.observe(s));
+  cleanup = () => io.disconnect();
+}
+
+/* ---------------- Lexique ---------------- */
+function renderLexique() {
+  const sorted = [...glossary].sort((a, b) => a.t.localeCompare(b.t, "fr"));
+  app.innerHTML = `
+    <span class="eyebrow">Lexique</span>
+    <h1>Le vocabulaire du Lean</h1>
+    <p class="muted">${sorted.length} termes clés, du japonais aux indicateurs.</p>
+    <input class="search" type="search" placeholder="Rechercher un terme : takt, muda, kanban…" aria-label="Rechercher dans le lexique">
+    <div class="glossary"></div>`;
+  const list = app.querySelector(".glossary");
+  const norm = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  const draw = (q = "") => {
+    const n = norm(q);
+    const items = sorted.filter((g) => !n || norm(g.t + " " + g.d).includes(n));
+    list.innerHTML = items.map((g) => {
+      const m = findModule(g.m);
+      const link = m?.status === "available" ? `<a class="btn btn-ghost btn-sm" href="#/module/${m.id}" style="margin-top:10px">Voir le module →</a>` : "";
+      return `<article class="card term"><h3>${esc(g.t)}</h3>${g.jp ? `<span class="jp">${g.jp}</span>` : ""}<p>${esc(g.d)}</p>${link}</article>`;
+    }).join("") || `<p class="muted">Aucun terme ne correspond.</p>`;
+  };
+  app.querySelector(".search").addEventListener("input", (e) => draw(e.target.value));
+  draw();
+}
+
+/* ---------------- Plus (mobile) ---------------- */
+function renderMore() {
+  app.innerHTML = `
+    <span class="eyebrow">Plus</span>
+    <h1>Toutes les rubriques</h1>
+    <div class="more-grid">
+      <a class="tile" href="#/outils"><h3>Outils</h3><span class="muted">Les outils du Lean dans la Maison du Lean.</span></a>
+      <a class="tile" href="#/formules"><h3>Formules</h3><span class="muted">Métriques, formules et exercices.</span></a>
+      <a class="tile" href="#/lexique"><h3>Lexique</h3><span class="muted">Le vocabulaire du cours.</span></a>
+      <button class="tile" data-theme-btn><h3>Changer de thème</h3><span class="muted">Clair ou sombre.</span></button>
+    </div>`;
+  app.querySelector("[data-theme-btn]").addEventListener("click", toggleTheme);
+}
+
+function renderNotFound() {
+  app.innerHTML = `<h1>Page introuvable</h1><p class="muted">Ce module n'est pas encore disponible.</p><a class="btn btn-primary" href="#/parcours">Voir le parcours</a>`;
+}
