@@ -18,6 +18,15 @@ export function html(strings, ...vals) {
 }
 
 // Prépare un canvas net sur écrans haute densité ; renvoie le contexte et la taille logique.
+// Safari < 16 (iOS 15) n'a pas roundRect : version simplifiée.
+if (typeof CanvasRenderingContext2D !== "undefined" && !CanvasRenderingContext2D.prototype.roundRect) {
+  CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r = 0) {
+    const rad = Math.max(0, Math.min(Array.isArray(r) ? r[0] : r, Math.abs(w) / 2, Math.abs(h) / 2));
+    this.moveTo(x + rad, y); this.arcTo(x + w, y, x + w, y + h, rad); this.arcTo(x + w, y + h, x, y + h, rad);
+    this.arcTo(x, y + h, x, y, rad); this.arcTo(x, y, x + w, y, rad); this.closePath(); return this;
+  };
+}
+
 export function setupCanvas(canvas, width, height) {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   canvas.width = width * dpr;
@@ -34,7 +43,10 @@ export function whenVisible(el, onShow, onHide) {
     entries.forEach((e) => (e.isIntersecting ? onShow() : onHide?.()));
   }, { threshold: 0.05 });
   io.observe(el);
-  return () => io.disconnect();
+  // Quand on quitte la page, l'élément est retiré du DOM : on coupe l'animation pour ne pas
+  // laisser tourner des boucles en arrière-plan (cause de ralentissements sur mobile).
+  const watch = setInterval(() => { if (!el.isConnected) { clearInterval(watch); io.disconnect(); onHide?.(); } }, 1000);
+  return () => { clearInterval(watch); io.disconnect(); };
 }
 
 export const fmt = (n, d = 1) => Number(n).toLocaleString("fr-FR", { maximumFractionDigits: d, minimumFractionDigits: 0 });

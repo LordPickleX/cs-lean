@@ -20,12 +20,14 @@ const BASE = [
 
 const toolModuleAvailable = (id) => findModule(tools.find((t) => t.id === id)?.m)?.status === "available";
 
-export function houseSVG({ highlight } = {}) {
+export function houseSVG({ highlight, still = false } = {}) {
+  // still : maison purement illustrative (aucune zone cliquable, aucun effet au survol).
+  const zc = (attrs) => (still ? "" : attrs);
   const dot = (id, x, y) => (toolModuleAvailable(id) ? `<circle cx="${x}" cy="${y}" r="4.5" fill="#F2B134" stroke="#fff" stroke-width="1.5"/>` : "");
   const dim = (z) => (highlight && highlight !== z ? ' opacity=".35"' : "");
   let s = `<svg viewBox="0 0 640 430" role="group" aria-label="La Maison du Lean">
     <!-- Cheminée et toit -->
-    <g class="house-zone" data-zone="toit" tabindex="0" role="button" aria-label="Toit : qualité, coût, délai"${dim("toit")}>
+    <g data-zone="toit" ${zc('class="house-zone" tabindex="0" role="button" aria-label="Toit : qualité, coût, délai"')}${dim("toit")}>
       <rect x="486" y="14" width="44" height="8" fill="#2F4858"/><rect x="494" y="20" width="28" height="30" fill="#2F4858"/>
       <path d="M70 48 H570 L600 122 H40 Z" fill="#2F4858"/>
       <text x="320" y="84" text-anchor="middle" font-family="Poppins" font-weight="700" font-size="19" fill="#fff">Qualité · Coût · Délai</text>
@@ -33,13 +35,13 @@ export function houseSVG({ highlight } = {}) {
     </g>`;
   COLS.forEach((c) => {
     const cx = c.x + c.w / 2;
-    s += `<g${dim(c.zone)}>
-      <g class="house-zone" data-zone="${c.zone}" tabindex="0" role="button" aria-label="${esc(c.title)}">
+    s += `<g data-col="${c.zone}"${dim(c.zone)}>
+      <g data-zone="${c.zone}" ${zc(`class="house-zone" tabindex="0" role="button" aria-label="${esc(c.title)}"`)}>
         <rect x="${c.x}" y="132" width="${c.w}" height="196" rx="3" fill="${c.fill}" ${c.stroke ? `stroke="${c.stroke}" stroke-width="1.5"` : ""}/>
         <text x="${cx}" y="178" text-anchor="middle" font-family="Poppins" font-weight="700" font-size="16" fill="${c.ink}">${c.title}</text>
       </g>
       ${c.items.map(([label, tool], i) => `
-        <g class="house-item" data-tool="${tool}" tabindex="0" role="link" aria-label="${esc(label)}">
+        <g data-tool="${tool}" ${zc(`class="house-item" tabindex="0" role="link" aria-label="${esc(label)}"`)}>
           <rect x="${c.x + 8}" y="${196 + i * 36}" width="${c.w - 16}" height="30" rx="6" fill="transparent"/>
           <text x="${cx}" y="${216 + i * 36}" text-anchor="middle" font-family="Inter" font-size="${label.length > 18 ? 12.5 : 14}" font-weight="500" fill="${c.ink}">${esc(label)}</text>
           ${dot(tool, c.x + 16, 211 + i * 36)}
@@ -48,7 +50,7 @@ export function houseSVG({ highlight } = {}) {
   });
   BASE.forEach((b) => {
     const cx = b.x + b.w / 2;
-    s += `<g class="house-zone" data-zone="${b.zone}" data-tool="${b.tool}" tabindex="0" role="button" aria-label="${esc(b.title)}"${dim(b.zone)}>
+    s += `<g data-zone="${b.zone}" data-tool="${b.tool}" ${zc(`class="house-zone" tabindex="0" role="button" aria-label="${esc(b.title)}"`)}${dim(b.zone)}>
       <rect x="${b.x}" y="338" width="${b.w}" height="70" rx="3" fill="${b.fill}"/>
       <text x="${cx}" y="368" text-anchor="middle" font-family="Poppins" font-weight="700" font-size="15" fill="#fff">${b.title}</text>
       <text x="${cx}" y="390" text-anchor="middle" font-family="Inter" font-size="12" fill="#fff" opacity=".92">${b.sub}</text>

@@ -2,7 +2,7 @@
 import { mountYamazumi, mountKanban, mountLake, mountHeijunka } from "../labs/jat.js";
 import { mountAtelier } from "../labs/atelier.js";
 import { mountModuleQuiz } from "../moduleQuiz.js";
-import { houseSVG } from "../house.js";
+import { mountHouseZoom } from "../labs/houseZoom.js";
 
 const uapIllustration = `
 <svg viewBox="0 0 360 210" role="img" aria-label="Dessin : six postes de travail, des piles de pièces en attente et un client" style="max-width:380px;margin:auto">
@@ -15,12 +15,12 @@ const uapIllustration = `
       ${Array.from({ length: pile }, (_, i) => `<rect x="${x + 4 + (i % 3) * 11}" y="${170 + Math.floor(i / 3) * 11}" width="9" height="9" rx="2" fill="var(--waste)"/>`).join("")}`;
   }).join("")}
   <g transform="translate(330 70)"><rect x="-16" y="0" width="32" height="78" rx="8" fill="var(--va)"/><text x="0" y="44" text-anchor="middle" font-size="10" fill="#fff" font-weight="700" transform="rotate(-90 0 40)">CLIENT</text></g>
-  <g transform="translate(180 32)"><rect x="-70" y="-20" width="140" height="30" rx="15" fill="var(--amber)"/>
+  <g transform="translate(180 32)"><rect x="-98" y="-21" width="196" height="32" rx="16" fill="var(--amber)"/>
     <text y="0" text-anchor="middle" font-size="13" font-family="JetBrains Mono" font-weight="500" fill="#2F2A1A">25 pièces · 2 min 30</text></g>
 </svg>`;
 
 const kanbanLoop = `
-<svg viewBox="0 0 640 210" role="img" aria-label="Schéma : la production remplit le stock, le client consomme, la carte kanban repart vers la production" style="width:100%;max-width:640px;margin:auto">
+<svg viewBox="0 0 640 218" role="img" aria-label="Schéma : la production remplit le stock, le client consomme, la carte kanban repart vers la production" style="width:100%;max-width:640px;margin:auto">
   <defs><marker id="kb-ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--slate)"/></marker>
   <marker id="kb-ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--amber)"/></marker></defs>
   <rect x="20" y="40" width="150" height="80" rx="12" fill="var(--surface)" stroke="var(--slate)" stroke-width="2"/>
@@ -37,7 +37,7 @@ const kanbanLoop = `
   <path d="M397 80H465" stroke="var(--slate)" stroke-width="3" marker-end="url(#kb-ar)"/>
   <path d="M320 150 C 320 195, 95 195, 95 126" fill="none" stroke="var(--amber)" stroke-width="3" stroke-dasharray="7 5" marker-end="url(#kb-ar2)"/>
   <g transform="translate(196 170)"><rect x="-26" y="-14" width="52" height="28" rx="4" fill="var(--amber)"/><text y="5" text-anchor="middle" font-family="JetBrains Mono" font-weight="500" font-size="13" fill="#2F2A1A">KANBAN</text></g>
-  <text x="330" y="205" font-size="11.5" fill="var(--text-2)">La carte repart vers la production quand le stock limite est atteint</text>
+  <text x="350" y="196" font-size="12" fill="var(--text-2)"><tspan x="350">La carte repart vers la production</tspan><tspan x="350" dy="15">quand le stock limite est atteint</tspan></text>
 </svg>`;
 
 export const module = {
@@ -74,7 +74,7 @@ export const module = {
             <p>C'est le pilier gauche de la Maison du Lean (le pilier droit est le <strong>jidoka</strong> : ne jamais transmettre un défaut).
             Il repose sur une base : l'<strong>heijunka</strong>, le lissage de la production.</p>
           </div>
-          <div class="card" style="padding:12px">${houseSVG({ highlight: "jat" })}</div>
+          <div class="card" style="padding:12px" data-house></div>
         </div>
         <h3>Trois leviers</h3>
         <div class="grid grid-3">
@@ -87,6 +87,7 @@ export const module = {
         </div>
         <div class="callout" style="margin-top:16px"><p><strong>Sur la base de l'heijunka :</strong> réduire les stocks en produisant selon la demande réelle du client,
         et éviter les variations de charge pour une production stable et efficace.</p></div>`,
+      mount: (el) => mountHouseZoom(el.querySelector("[data-house]"), "jat"),
     },
     {
       id: "takt", title: "Le takt time : le rythme du client",
@@ -116,8 +117,9 @@ export const module = {
           </div>
         </div>
         <div class="lab" data-lab="yamazumi"></div>
-        <div class="callout slate"><p><strong>À essayer :</strong> supprime les 4 tâches NVA, puis déplace des tâches du poste 2 vers les postes 3 et 4.
-        Monte ensuite la demande à 600 unités : le takt passe à 42 s. Et si tu passais à 3 postes avec une demande de 400 ?</p></div>
+        <div class="callout slate"><p><strong>Défis :</strong> à 460 unités, élimine la NVA puis confie une tâche du poste 2 au poste 3.
+        Monte à <strong>500</strong> (takt 50,4 s) : il faut un équilibrage fin. À <strong>540</strong> (takt 46,7 s), il faudra en plus <strong>alléger les NVNE</strong>.
+        Enfin, à 400 unités, <strong>3 postes</strong> suffisent-ils ?</p></div>
         <p class="muted" style="font-size:.92rem">Pour t'entraîner au calcul du takt avec des énoncés pièges : <a href="#/formules?ex=takt">exercices de formules →</a></p>`,
       mount: (el) => mountYamazumi(el.querySelector('[data-lab="yamazumi"]')),
     },

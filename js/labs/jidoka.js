@@ -5,9 +5,15 @@ import { setupCanvas, cssVar, fmt, whenVisible, reducedMotion, esc, shuffle } fr
    1. Arrêter au premier défaut ou contrôler à la fin ?
    ===================================================================== */
 export function mountDefectLine(root) {
-  const W = 900, H = 210, X0 = 40, XE = 860;
-  const P = [{ x: 150, l: "Poste 1" }, { x: 350, l: "Poste 2" }, { x: 550, l: "Poste 3" }, { x: 770, l: "Contrôle final" }];
-  let mode = "final", stock = 8, raf = null, visible = true;
+  // Deux géométries : large (bureau) et compacte (téléphone, polices plus grandes, sans défilement horizontal).
+  const LAYOUTS = {
+    wide: { W: 900, H: 210, X0: 40, XE: 860, Y: 120, px: [150, 350, 550, 770], bw: 42, bt: 70, bb: 26, dot: 84, ps: 14, f: 1, wrap: false },
+    compact: { W: 480, H: 222, X0: 14, XE: 466, Y: 150, px: [78, 186, 294, 408], bw: 46, bt: 80, bb: 26, dot: 94, ps: 10, f: 1.35, wrap: true },
+  };
+  const NAMES = ["Poste 1", "Poste 2", "Poste 3", "Contrôle final"];
+  let G, W, H, X0, XE, P, Y;
+  const pickLayout = () => ((root.clientWidth || window.innerWidth) < 560 ? "compact" : "wide");
+  let mode = "final", stock = 8, raf = null, visible = true, running = false, layoutKey = null;
   const runs = [];
   root.innerHTML = `
     <div class="lab-head"><span class="tag">Labo</span><h3>Contrôler à la fin, ou ne jamais transmettre un défaut ?</h3></div>
@@ -22,8 +28,7 @@ export function mountDefectLine(root) {
       <label style="flex:1 1 240px">En-cours entre le poste 2 et le contrôle : <strong class="mono" data-sv></strong>
         <input type="range" min="2" max="20" value="${stock}" data-stock style="flex:1"></label>
     </div>
-    <div class="canvas-box scroll-x"><canvas aria-label="Animation d'une ligne avec un défaut"></canvas></div>
-    <p class="scroll-hint muted">↔ Fais glisser l'animation pour voir toute la ligne.</p>
+    <div class="canvas-box"><canvas aria-label="Animation d'une ligne avec un défaut"></canvas></div>
     <div class="lab-controls">
       <button class="btn btn-primary" data-run>▶ Lancer</button>
       <div class="legend"><span><i style="background:var(--va)"></i>Pièce bonne</span><span><i style="background:var(--waste)"></i>Pièce défectueuse</span></div>
@@ -35,8 +40,18 @@ export function mountDefectLine(root) {
     </div>
     <div class="table-wrap" hidden data-tw style="margin-top:12px"><table class="data"><thead><tr><th>Essai</th><th>Organisation</th><th>En-cours</th><th>Pièces défectueuses</th></tr></thead><tbody></tbody></table></div>
     <p class="lab-foot" data-foot>Lance un essai en contrôle final, puis en jidoka. Fais ensuite varier l'en-cours.</p>`;
-  const ctx = setupCanvas(root.querySelector("canvas"), W, H);
-  const Y = 120;
+  const canvas = root.querySelector("canvas");
+  let ctx;
+  function applyLayout() {
+    const k = pickLayout();
+    if (k === layoutKey) return;
+    layoutKey = k; G = LAYOUTS[k];
+    ({ W, H, X0, XE, Y } = G);
+    P = G.px.map((x, i) => ({ x, l: NAMES[i] }));
+    ctx = setupCanvas(canvas, W, H);
+  }
+  applyLayout();
+  const font = (w, size, fam = "Inter") => `${w} ${Math.round(size * G.f)}px ${fam}, sans-serif`;
 
   let pieces = [], t = 0, t0 = 0, spawnT = 0, defectAt = 0, stopped = null, badCount = 0;
   const spacing = () => (P[3].x - P[1].x) / stock;          // px entre deux pièces
@@ -48,24 +63,34 @@ export function mountDefectLine(root) {
     P.forEach((p, i) => {
       if (i === 3 && mode === "jidoka") ctx.globalAlpha = 0.35;
       ctx.fillStyle = cssVar("--surface"); ctx.strokeStyle = cssVar("--slate"); ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.roundRect(p.x - 42, Y - 70, 84, 44, 8); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = cssVar("--heading"); ctx.font = "600 12px Poppins, sans-serif"; ctx.textAlign = "center";
-      ctx.fillText(p.l, p.x, Y - 44);
+      ctx.beginPath(); ctx.roundRect(p.x - G.bw, Y - G.bt, G.bw * 2, G.bt - G.bb, 8); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = cssVar("--heading"); ctx.font = font(600, 12, "Poppins"); ctx.textAlign = "center";
+      const mid = Y - (G.bt + G.bb) / 2 + 4 * G.f;
+      const words = i === 3 ? p.l.split(" ") : [p.l];
+      words.forEach((w, k) => ctx.fillText(w, p.x, mid + (k - (words.length - 1) / 2) * 15 * G.f));
       // andon
       const red = stopped && stopped.at === i;
       ctx.fillStyle = red ? cssVar("--waste") : cssVar("--va");
-      ctx.beginPath(); ctx.arc(p.x, Y - 84, 8, 0, 7); ctx.fill();
-      if (red) { ctx.fillStyle = cssVar("--waste"); ctx.font = "700 11px Inter, sans-serif"; ctx.textAlign = "left"; ctx.fillText("ANDON : ARRÊT", p.x + 14, Y - 80); ctx.textAlign = "center"; }
+      ctx.beginPath(); ctx.arc(p.x, Y - G.dot, 8 * G.f, 0, 7); ctx.fill();
+      if (red) {
+        ctx.fillStyle = cssVar("--waste"); ctx.font = font(700, 11);
+        if (G.wrap) ctx.fillText("ANDON : ARRÊT", Math.min(p.x, W - 70 * G.f), Y - G.dot - 16 * G.f);
+        else { ctx.textAlign = "left"; ctx.fillText("ANDON : ARRÊT", p.x + 14, Y - 80); ctx.textAlign = "center"; }
+      }
       ctx.globalAlpha = 1;
     });
-    if (mode === "jidoka") { ctx.fillStyle = cssVar("--va"); ctx.font = "600 11px Inter, sans-serif"; ctx.textAlign = "center"; ctx.fillText("autocontrôle", P[1].x, Y - 14); }
+    if (mode === "jidoka") { ctx.fillStyle = cssVar("--va"); ctx.font = font(600, 11); ctx.textAlign = "center"; ctx.fillText("autocontrôle", P[1].x, Y - 10 - (G.wrap ? 0 : 4)); }
     pieces.forEach((pc) => {
       ctx.fillStyle = pc.bad ? cssVar("--waste") : cssVar("--va");
-      ctx.beginPath(); ctx.roundRect(pc.x - 7, Y, 14, 14, 3); ctx.fill();
+      ctx.beginPath(); ctx.roundRect(pc.x - G.ps / 2, Y + 14 - G.ps, G.ps, G.ps, 3); ctx.fill();
     });
-    ctx.textAlign = "left"; ctx.fillStyle = cssVar("--text-2"); ctx.font = "12px Inter, sans-serif";
+    ctx.textAlign = "left"; ctx.fillStyle = cssVar("--text-2"); ctx.font = font(400, 12);
     ctx.fillText(`Temps : ${fmt(Math.max(0, t - t0), 1)} s`, X0, 24);
-    if (stopped) { ctx.fillStyle = cssVar("--waste"); ctx.font = "600 12px Inter, sans-serif"; ctx.fillText(`Ligne arrêtée : ${badCount} pièce(s) défectueuse(s) à trier ou retoucher`, X0 + 130, 24); }
+    if (stopped) {
+      ctx.fillStyle = cssVar("--waste"); ctx.font = font(600, 12);
+      const msg = `Ligne arrêtée : ${badCount} pièce(s) défectueuse(s) à trier${G.wrap ? "" : " ou retoucher"}`;
+      if (G.wrap) ctx.fillText(msg, X0, Y + 50); else ctx.fillText(msg, X0 + 130, 24);
+    }
   }
 
   function step(dt) {
@@ -99,6 +124,8 @@ export function mountDefectLine(root) {
 
   function run() {
     cancelAnimationFrame(raf);
+    applyLayout();
+    running = true;
     pieces = []; t = 0; spawnT = 0; stopped = null; badCount = 0; defectAt = Infinity;
     // la ligne est déjà pleine au démarrage
     const n = Math.ceil(((XE - X0) / speed() + 1) / 0.25);
@@ -107,9 +134,10 @@ export function mountDefectLine(root) {
     defectAt = t + 5 + Math.random() * 4;
     let last = performance.now();
     const frame = (now) => {
-      const dt = Math.min(0.05, (now - last) / 1000) * 2; last = now;
+      if (!root.isConnected) return;
+      const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)) * 2; last = Math.max(last, now);
       if (visible) { if (reducedMotion()) { while (!stopped) step(0.05); } else step(dt); draw(); }
-      if (stopped) { draw(); finish(); return; }
+      if (stopped) { running = false; draw(); finish(); return; }
       raf = requestAnimationFrame(frame);
     };
     raf = requestAnimationFrame(frame);
@@ -126,6 +154,9 @@ export function mountDefectLine(root) {
   sv.textContent = `${stock} pièces`;
   root.querySelector("[data-run]").addEventListener("click", run);
   whenVisible(root, () => (visible = true), () => (visible = false));
+  // Rotation de l'écran : on change de géométrie entre deux essais (pas pendant un essai).
+  const onResize = () => { if (!root.isConnected) return window.removeEventListener("resize", onResize); if (!running && pickLayout() !== layoutKey) { applyLayout(); pieces = []; draw(); } };
+  window.addEventListener("resize", onResize);
   draw();
 }
 
@@ -221,6 +252,19 @@ function fishbone(byM) {
   return s + "</svg>";
 }
 
+// Version téléphone : arête verticale, branches alternées à gauche et à droite, tête en bas (texte lisible).
+function fishboneVertical(byM) {
+  const order = ["matiere", "materiel", "methode", "mo", "milieu"].map((v) => MS.find((m) => m.v === v));
+  return `<div class="fish-v" role="img" aria-label="Diagramme d'Ishikawa">
+    ${order.map((m, i) => {
+      const list = byM[m.v] || [];
+      return `<div class="fv-row ${i % 2 ? "right" : "left"}"><div class="fv-bone"><span class="fv-m">${m.l}</span>
+        ${list.length ? `<ul>${list.map((c) => `<li class="${c.ok === false ? "ko" : ""}">${esc(c.t)}${c.ok === false ? " ✗" : ""}</li>`).join("")}</ul>` : `<p class="fv-empty">…</p>`}
+      </div></div>`;
+    }).join("")}
+    <div class="fv-head">Retours en hausse</div></div>`;
+}
+
 export function mountIshikawa(root) {
   const items = shuffle(CAUSES);
   const ans = {};
@@ -237,11 +281,15 @@ export function mountIshikawa(root) {
     <div class="callout slate" data-note hidden><p><strong>Le classement se discute :</strong> l'important est l'argumentation (une étiquette sans composition
     peut aussi relever de la matière). Une cause citée par plusieurs équipes devient une branche prioritaire. Sur chaque branche, on demande ensuite « pourquoi ? ».</p></div>`;
   const fish = root.querySelector("[data-fish]");
+  let lastChecked = false;
   const draw = (checked) => {
+    lastChecked = checked;
     const byM = {};
     items.forEach((c, i) => { if (ans[i]) (byM[ans[i]] ||= []).push({ t: c.t, ok: checked ? ans[i] === c.a : undefined }); });
-    fish.innerHTML = fishbone(byM);
+    fish.innerHTML = (fish.clientWidth || window.innerWidth) < 560 ? fishboneVertical(byM) : fishbone(byM);
   };
+  const onResize = () => { if (!root.isConnected) return window.removeEventListener("resize", onResize); draw(lastChecked); };
+  window.addEventListener("resize", onResize);
   root.querySelectorAll(".sort-item").forEach((row) => row.addEventListener("click", (e) => {
     const b = e.target.closest("button"); if (!b) return;
     row.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x === b));

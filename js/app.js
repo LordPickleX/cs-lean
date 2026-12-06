@@ -4,7 +4,7 @@ import { questions } from "./data/questions.js";
 import { tools } from "./data/tools.js";
 import { formulas } from "./data/formulas.js";
 import { store } from "./storage.js";
-import { esc } from "./util.js";
+import { esc, reducedMotion } from "./util.js";
 import { renderExam } from "./exam.js";
 import { houseSVG, bindHouse, houseLegend } from "./house.js";
 import { renderTools } from "./views/tools.js";
@@ -198,8 +198,15 @@ async function renderModule(id, params = new URLSearchParams()) {
     </header>
     <div class="module-layout">
       <nav class="toc" aria-label="Sections du module">
+        <div class="toc-bar">
+          <button class="toc-current" type="button" aria-expanded="false" aria-controls="toc-list">
+            <span class="toc-num mono">01/${String(S.length).padStart(2, "0")}</span><span class="toc-name">${esc(S[0].title)}</span><span class="toc-caret" aria-hidden="true">▾</span>
+          </button>
+          <button class="toc-step" type="button" data-step="-1" aria-label="Section précédente">‹</button>
+          <button class="toc-step" type="button" data-step="1" aria-label="Section suivante">›</button>
+        </div>
         <div class="toc-title eyebrow" style="padding-left:10px">Sommaire</div>
-        <ol>${S.map((s) => `<li><a href="#/module/${id}" data-sec="${s.id}" class="${seen.has(s.id) ? "seen" : ""}">${esc(s.title)}</a></li>`).join("")}</ol>
+        <ol id="toc-list">${S.map((s) => `<li><a href="#/module/${id}" data-sec="${s.id}" class="${seen.has(s.id) ? "seen" : ""}">${esc(s.title)}</a></li>`).join("")}</ol>
         <div class="progress"><span style="width:${(seen.size / S.length) * 100}%"></span></div>
       </nav>
       <div>
@@ -213,10 +220,29 @@ async function renderModule(id, params = new URLSearchParams()) {
       </div>
     </div>`;
 
+  const toc = app.querySelector(".toc");
+  let current = S[0].id;
+  // Défilement manuel : on tient compte de l'en-tête et, sur mobile, de la barre de sections collante.
+  const goTo = (sid, smooth = true) => {
+    const el = document.getElementById(`sec-${sid}`);
+    if (!el) return;
+    const headerH = document.querySelector(".site-header")?.offsetHeight || 0;
+    const bar = toc.querySelector(".toc-bar");
+    const barH = bar && getComputedStyle(bar).display !== "none" ? toc.offsetHeight : 0;
+    const top = el.getBoundingClientRect().top + window.scrollY - headerH - barH - 8;
+    window.scrollTo({ top: Math.max(0, top), behavior: smooth && !reducedMotion() ? "smooth" : "auto" });
+  };
+  const setOpen = (open) => { toc.classList.toggle("open", open); toc.querySelector(".toc-current").setAttribute("aria-expanded", open); };
   app.querySelectorAll(".toc a").forEach((a) => a.addEventListener("click", (e) => {
-    e.preventDefault();
-    document.getElementById(`sec-${a.dataset.sec}`).scrollIntoView({ behavior: "smooth" });
+    e.preventDefault(); setOpen(false); goTo(a.dataset.sec);
   }));
+  toc.querySelector(".toc-current").addEventListener("click", () => setOpen(!toc.classList.contains("open")));
+  toc.querySelectorAll(".toc-step").forEach((b) => b.addEventListener("click", () => {
+    const k = S.findIndex((x) => x.id === current) + +b.dataset.step;
+    if (k >= 0 && k < S.length) { setOpen(false); goTo(S[k].id); }
+  }));
+  const closeOutside = (e) => { if (!toc.contains(e.target)) setOpen(false); };
+  document.addEventListener("click", closeOutside);
 
   S.forEach((s) => s.mount?.(document.getElementById(`sec-${s.id}`)));
 
@@ -225,9 +251,15 @@ async function renderModule(id, params = new URLSearchParams()) {
     entries.forEach((e) => {
       if (!e.isIntersecting) return;
       const sid = e.target.dataset.sec;
-      store.setLast(id, sid, S.find((x) => x.id === sid)?.title);
+      if (sid === current && store.last()?.s === sid) return;
+      current = sid;
+      const k = S.findIndex((x) => x.id === sid);
+      store.setLast(id, sid, S[k]?.title);
       app.querySelectorAll(".toc a").forEach((a) => a.classList.toggle("active", a.dataset.sec === sid));
-      app.querySelector(`.toc a[data-sec="${sid}"]`)?.scrollIntoView({ block: "nearest", inline: "center" });
+      toc.querySelector(".toc-num").textContent = `${String(k + 1).padStart(2, "0")}/${String(S.length).padStart(2, "0")}`;
+      toc.querySelector(".toc-name").textContent = S[k].title;
+      toc.querySelector('[data-step="-1"]').disabled = k === 0;
+      toc.querySelector('[data-step="1"]').disabled = k === S.length - 1;
       if (!seen.has(sid)) {
         seen.add(sid);
         store.markSection(id, sid);
@@ -239,8 +271,9 @@ async function renderModule(id, params = new URLSearchParams()) {
   app.querySelectorAll("section.section").forEach((s) => io.observe(s));
   if (store.last()?.m !== id) store.setLast(id, S[0].id, S[0].title);
   const target = params.get("s");
-  if (target && document.getElementById(`sec-${target}`)) setTimeout(() => document.getElementById(`sec-${target}`).scrollIntoView({ behavior: "smooth" }), 60);
-  cleanup = () => io.disconnect();
+  if (target && document.getElementById(`sec-${target}`)) setTimeout(() => goTo(target), 60);
+  toc.querySelector('[data-step="-1"]').disabled = true;
+  cleanup = () => { io.disconnect(); document.removeEventListener("click", closeOutside); };
 }
 
 /* ---------------- Lexique ---------------- */

@@ -2,7 +2,7 @@
 import { mountDefectLine, mountFiveWhys, mountIshikawa } from "../labs/jidoka.js";
 import { mountClassifier } from "../labs/classify.js";
 import { mountModuleQuiz } from "../moduleQuiz.js";
-import { houseSVG } from "../house.js";
+import { mountHouseZoom } from "../labs/houseZoom.js";
 
 const loom = `
 <svg viewBox="0 0 340 200" role="img" aria-label="Dessin : un métier à tisser qui s'arrête quand un fil casse" style="max-width:360px;margin:auto">
@@ -45,7 +45,7 @@ export const module = {
             <p>C'est le pilier droit de la Maison du Lean. Il repose sur la <strong>standardisation</strong> : des tâches standardisées définissent
             un haut niveau de qualité et servent de référence pour repérer l'anomalie.</p>
           </div>
-          <div class="card" style="padding:12px">${houseSVG({ highlight: "jidoka" })}</div>
+          <div class="card" style="padding:12px" data-house></div>
         </div>
         <h3>Trois leviers</h3>
         <div class="grid grid-3">
@@ -57,7 +57,7 @@ export const module = {
             <p style="margin:0">Des systèmes <strong>anti-erreur</strong> réduisent les erreurs et améliorent la qualité.</p></div>
         </div>
         <div class="lab" data-lab="line"></div>`,
-      mount: (el) => mountDefectLine(el.querySelector('[data-lab="line"]')),
+      mount: (el) => { mountHouseZoom(el.querySelector("[data-house]"), "jidoka"); mountDefectLine(el.querySelector('[data-lab="line"]')); },
     },
     {
       id: "genchi", title: "Genchi genbutsu : aller voir sur le terrain",

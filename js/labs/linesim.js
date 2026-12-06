@@ -4,9 +4,13 @@ import { setupCanvas, cssVar, fmt, whenVisible, reducedMotion } from "../util.js
 
 const N = 20;              // pièces commandées
 const TPM = 20;            // ticks par minute
-const W = 960, H = 310;
-const SX = [80, 270, 460, 650]; // abscisses des postes
-const BOX = 100, SQ = 10, GAP = 3, COLS = 3;
+// Deux géométries : large (bureau) et compacte (téléphone : tout tient dans l'écran, polices plus grandes).
+const LAYOUTS = {
+  wide: { W: 960, H: 310, SX: [80, 270, 460, 650], BOX: 100, SQ: 10, GAP: 3, COLS: 3, yTop: 64, yBot: 164, lab: 26, sub: 10,
+    axis: [20, 940], client: [880, 820, 9], launch: [10, 38], graph: [20, 200, 920, 90], f: 1 },
+  compact: { W: 580, H: 350, SX: [50, 170, 290, 410], BOX: 70, SQ: 8, GAP: 2, COLS: 2, yTop: 92, yBot: 192, lab: 34, sub: 12,
+    axis: [12, 560], client: [536, 514, 4], launch: [12, 24], graph: [12, 244, 556, 80], f: 1.38 },
+};
 
 export function mountLineSim(root) {
   root.innerHTML = `
@@ -30,8 +34,7 @@ export function mountLineSim(root) {
         <button aria-pressed="false" data-v="8">×8</button>
       </div>
     </div>
-    <div class="canvas-box scroll-x"><canvas aria-label="Animation de la ligne de production"></canvas></div>
-    <p class="scroll-hint muted">↔ Fais glisser l'animation pour voir toute la ligne.</p>
+    <div class="canvas-box"><canvas aria-label="Animation de la ligne de production"></canvas></div>
     <div class="lab-controls">
       <button class="btn btn-primary" data-act="run">▶ Lancer</button>
       <button class="btn btn-ghost" data-act="reset">Réinitialiser</button>
@@ -59,7 +62,17 @@ export function mountLineSim(root) {
     du lancement d'une pièce dans la ligne jusqu'à sa livraison.</p>`;
 
   const canvas = root.querySelector("canvas");
-  const ctx = setupCanvas(canvas, W, H);
+  let G, ctx, layoutKey = null;
+  const pickLayout = () => ((root.clientWidth || window.innerWidth) < 560 ? "compact" : "wide");
+  function applyLayout() {
+    const k = pickLayout();
+    if (k === layoutKey) return false;
+    layoutKey = k; G = LAYOUTS[k];
+    ctx = setupCanvas(canvas, G.W, G.H);
+    return true;
+  }
+  applyLayout();
+  const font = (w, size, fam = "Inter, system-ui, sans-serif") => `${w} ${Math.round(size * G.f)}px ${fam}`;
   const cfg = { mode: "push", batch: 10, bottleneck: false, speed: 1 };
   let sim, raf = null, last = 0, runs = 0, visible = true;
 
@@ -190,7 +203,8 @@ export function mountLineSim(root) {
   }
 
   // --- Rendu
-  function drawPile(list, x, yBottom, color, cols = COLS) {
+  function drawPile(list, x, yBottom, color, cols = G.COLS) {
+    const { SQ, GAP } = G;
     list.forEach((p, k) => {
       const c = k % cols, r = Math.floor(k / cols);
       ctx.fillStyle = color;
@@ -208,16 +222,18 @@ export function mountLineSim(root) {
       va: cssVar("--va"), waste: cssVar("--waste"), slate: cssVar("--slate"), text: cssVar("--text"),
       text2: cssVar("--text-2"), surface: cssVar("--surface"), border: cssVar("--border"), bg2: cssVar("--surface-2"),
     };
+    const { W, H, SX, BOX, SQ, GAP, COLS, yTop, yBot } = G;
+    const big = font(600, 13), mono = font(500, 12, "'JetBrains Mono', monospace"), small = font(500, 11);
     ctx.clearRect(0, 0, W, H);
-    ctx.font = "600 13px Inter, system-ui, sans-serif";
+    ctx.font = big;
     ctx.textAlign = "center";
-    const yTop = 64, yBot = 164;
 
     // Flèches de flux
+    const [a0, a1] = G.axis;
     ctx.strokeStyle = c.border; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(20, yBot + 14); ctx.lineTo(940, yBot + 14); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(a0, yBot + 14); ctx.lineTo(a1, yBot + 14); ctx.stroke();
     ctx.fillStyle = c.border;
-    ctx.beginPath(); ctx.moveTo(940, yBot + 8); ctx.lineTo(950, yBot + 14); ctx.lineTo(940, yBot + 20); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(a1, yBot + 8); ctx.lineTo(a1 + 10, yBot + 14); ctx.lineTo(a1, yBot + 20); ctx.fill();
 
     sim.stations.forEach((S, i) => {
       const x = SX[i];
@@ -228,11 +244,11 @@ export function mountLineSim(root) {
       ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, yTop, BOX, yBot - yTop, 12) : ctx.rect(x, yTop, BOX, yBot - yTop);
       ctx.fill(); ctx.stroke();
       ctx.fillStyle = c.text;
-      ctx.fillText(`Poste ${i + 1}`, x + BOX / 2, yTop - 26);
+      ctx.fillText(`Poste ${i + 1}`, x + BOX / 2, yTop - G.lab);
       ctx.fillStyle = slow ? c.waste : c.text2;
-      ctx.font = "500 12px 'JetBrains Mono', monospace";
-      ctx.fillText(`${S.ct / TPM} min/pièce`, x + BOX / 2, yTop - 10);
-      ctx.font = "600 13px Inter, system-ui, sans-serif";
+      ctx.font = mono;
+      ctx.fillText(layoutKey === "compact" ? `${S.ct / TPM} min` : `${S.ct / TPM} min/pièce`, x + BOX / 2, yTop - G.sub);
+      ctx.font = big;
 
       // Pièce en cours + progression
       if (S.busy) {
@@ -243,26 +259,27 @@ export function mountLineSim(root) {
         ctx.fillStyle = c.va; roundRect(x + 14, yBot - 26, (BOX - 28) * prog, 8, 4);
       } else {
         ctx.fillStyle = c.text2;
-        ctx.font = "500 11px Inter, system-ui, sans-serif";
+        ctx.font = small;
         ctx.fillText(sim.tick > 0 && !sim.finished ? "attend…" : "", x + BOX / 2, yTop + 46);
-        ctx.font = "600 13px Inter, system-ui, sans-serif";
+        ctx.font = big;
       }
       drawPile(S.inbox, x - (COLS * (SQ + GAP)) - 4, yBot, c.waste);
       drawPile(S.outbox, x + BOX + 5, yBot, c.waste);
     });
 
     // Client
+    const [cl, cx, ccols] = G.client;
     ctx.fillStyle = c.text;
-    ctx.fillText("Client", 880, yTop - 26);
-    drawPile(sim.done, 820, yBot, c.slate, 9);
+    ctx.fillText("Client", cl, yTop - G.lab);
+    drawPile(sim.done, cx, yBot, c.slate, ccols);
     // Lancement
     ctx.fillStyle = c.text2;
-    ctx.font = "500 11px Inter, system-ui, sans-serif";
+    ctx.font = small;
     ctx.textAlign = "left";
-    ctx.fillText(cfg.mode === "push" ? "Tout est lancé →" : `À lancer : ${N - sim.released}`, 10, yTop - 26);
+    ctx.fillText(cfg.mode === "push" ? "Tout est lancé →" : `À lancer : ${N - sim.released}`, G.launch[0], G.launch[1]);
 
     // Courbe d'en-cours
-    const gx = 20, gy = 200, gw = 920, gh = 90;
+    const [gx, gy, gw, gh] = G.graph;
     ctx.fillStyle = c.text2;
     ctx.fillText("En-cours (WIP) au fil du temps", gx, gy - 6);
     ctx.strokeStyle = c.border; ctx.lineWidth = 1;
@@ -290,7 +307,7 @@ export function mountLineSim(root) {
     }
     ctx.textAlign = "right";
     ctx.fillStyle = c.text2;
-    ctx.fillText(`${Math.round((maxT * 5) / TPM)} min`, gx + gw, gy + gh + 14);
+    ctx.fillText(`${Math.round((maxT * 5) / TPM)} min`, gx + gw, gy + gh + 14 * G.f);
     ctx.textAlign = "center";
 
     // Indicateurs
@@ -328,6 +345,9 @@ export function mountLineSim(root) {
   }
 
   whenVisible(root, () => { visible = true; if (sim?.running) loop(); }, () => { visible = false; });
+  // Rotation de l'écran : le modèle ne dépend pas de la géométrie, on peut redessiner à tout moment.
+  const onResize = () => { if (!root.isConnected) return window.removeEventListener("resize", onResize); if (applyLayout()) draw(); };
+  window.addEventListener("resize", onResize);
   new MutationObserver(() => draw()).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
   syncBatch();
   reset();

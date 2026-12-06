@@ -16,35 +16,39 @@ export function rng(seed) {
 /* =====================================================================
    1. Yamazumi : équilibrer les postes sous le takt time
    ===================================================================== */
+// Gamme de montage, dans l'ordre logique : une tâche ne peut pas passer avant celle qui la précède.
+// r : durée une fois allégée (NVNE seulement), how : comment on l'allège.
 const TASKS = [
-  { n: "Prendre le châssis dans le bac", d: 6, t: "NVNE", s: 0 },
-  { n: "Visser le support", d: 18, t: "VA", s: 0 },
+  { n: "Prendre le châssis dans le bac", d: 6, t: "NVNE", s: 0, r: 3, how: "bac à hauteur, châssis présenté au poste" },
   { n: "Aller chercher des vis au magasin", d: 12, t: "NVA", s: 0 },
   { n: "Percer les fixations", d: 20, t: "VA", s: 0 },
+  { n: "Visser le support", d: 18, t: "VA", s: 0 },
   { n: "Monter le moteur", d: 30, t: "VA", s: 1 },
   { n: "Attendre le cariste", d: 15, t: "NVA", s: 1 },
   { n: "Câbler le moteur", d: 22, t: "VA", s: 1 },
-  { n: "Contrôle visuel", d: 8, t: "NVNE", s: 1 },
+  { n: "Contrôle visuel", d: 8, t: "NVNE", s: 1, r: 4, how: "gabarit de contrôle visuel" },
   { n: "Assembler le capot", d: 20, t: "VA", s: 2 },
   { n: "Retoucher un défaut de peinture", d: 10, t: "NVA", s: 2 },
-  { n: "Étiqueter (réglementaire)", d: 6, t: "NVNE", s: 2 },
-  { n: "Test fonctionnel", d: 14, t: "NVNE", s: 3 },
-  { n: "Emballer le produit", d: 12, t: "VA", s: 3 },
+  { n: "Étiqueter (réglementaire)", d: 6, t: "NVNE", s: 2, r: 4, how: "imprimante d'étiquettes au poste" },
+  { n: "Test fonctionnel", d: 14, t: "NVNE", s: 3, r: 8, how: "banc de test automatique" },
   { n: "Chercher un carton vide", d: 9, t: "NVA", s: 3 },
+  { n: "Emballer le produit", d: 12, t: "VA", s: 3 },
 ];
 const TYPE_COLOR = { VA: "var(--va)", NVNE: "var(--nvne)", NVA: "var(--waste)" };
+const TYPE_CHIP = { VA: "va", NVNE: "nvne", NVA: "waste" };
 
 export function mountYamazumi(root) {
   const AVAIL = 7 * 3600; // 7 h de production disponible par jour
-  let demand = 420;
-  let tasks = TASKS.map((t, i) => ({ ...t, id: i, removed: false }));
-  let stations = 4;
+  let demand = 460, stations = 4, open = null, last = null;
+  let tasks, good, bad;
+  const reset = () => { tasks = TASKS.map((t, i) => ({ ...t, id: i, removed: false, reduced: false, dur: t.d, note: null })); good = 0; bad = 0; open = null; last = null; };
+  reset();
 
   root.innerHTML = `
     <div class="lab-head"><span class="tag">Labo</span><h3>Yamazumi : tenir le takt time</h3></div>
-    <p class="muted">Une ligne de 4 postes assemble un petit moteur. Chaque barre empile les tâches d'un poste :
-    <strong>VA</strong>, <strong>NVNE</strong> et <strong>NVA</strong>. Objectif : que chaque poste passe sous la ligne du takt.
-    Supprime d'abord le gaspillage, puis rééquilibre en déplaçant des tâches.</p>
+    <p class="muted">Une ligne assemble un petit moteur. Les tâches suivent la <strong>gamme</strong> (numérotée) : on ne peut pas emballer avant d'avoir vissé.
+    Objectif : que chaque poste passe <strong>sous la ligne du takt</strong>. <strong>Touche une tâche</strong> pour agir : la supprimer, l'alléger,
+    ou la confier au poste voisin (seules la première et la dernière tâche d'un poste peuvent changer de poste).</p>
     <div class="lab-controls">
       <label style="flex:1 1 260px">Demande client : <strong class="mono" data-dem></strong>
         <input type="range" min="300" max="600" step="10" value="${demand}" data-k="demand" style="flex:1"></label>
@@ -53,11 +57,16 @@ export function mountYamazumi(root) {
       </div>
       <button class="btn btn-ghost btn-sm" data-reset>Réinitialiser</button>
     </div>
-    <div class="grid grid-2" style="align-items:start;gap:20px">
-      <div class="yama-chart"><svg viewBox="0 0 420 300" role="img" aria-label="Diagramme Yamazumi" data-chart></svg>
+    <div class="yama-layout">
+      <div class="yama-chart">
+        <svg viewBox="0 0 420 300" role="img" aria-label="Diagramme Yamazumi" data-chart></svg>
         <div class="legend" style="justify-content:center"><span><i style="background:var(--va)"></i>VA</span><span><i style="background:var(--nvne)"></i>NVNE</span><span><i style="background:var(--waste)"></i>NVA</span><span><i style="background:var(--amber)"></i>Takt time</span></div>
+        <div class="yama-score" data-score></div>
       </div>
-      <div class="task-list" data-tasks></div>
+      <div>
+        <div class="yama-feedback" data-fb aria-live="polite"></div>
+        <div class="yama-board" data-board></div>
+      </div>
     </div>
     <div class="metrics">
       <div class="metric"><div class="k">Takt time</div><div class="v" data-m="takt"></div></div>
@@ -68,24 +77,57 @@ export function mountYamazumi(root) {
     <div class="callout" data-verdict style="margin-top:14px"><p></p></div>`;
 
   const svg = root.querySelector("[data-chart]");
-  const list = root.querySelector("[data-tasks]");
+  const board = root.querySelector("[data-board]");
+  const fb = root.querySelector("[data-fb]");
   const verdict = root.querySelector("[data-verdict] p");
+  const active = () => tasks.filter((t) => !t.removed);
+  const st = (t) => Math.min(t.s, stations - 1);
 
   function loads() {
     const L = Array.from({ length: stations }, () => []);
-    tasks.forEach((t) => !t.removed && L[Math.min(t.s, stations - 1)].push(t));
+    active().forEach((t) => L[st(t)].push(t));
     return L;
+  }
+  // Une tâche peut changer de poste si elle est en bordure de son poste (ordre de la gamme respecté).
+  function canMove(t, dir) {
+    const a = active(), i = a.indexOf(t), to = st(t) + dir;
+    if (to < 0 || to >= stations) return false;
+    const nb = a[i + dir]; // voisine dans la gamme, du côté du déplacement
+    return !nb || st(nb) !== st(t);
+  }
+
+  function decide(t, action) {
+    let ok, msg;
+    if (action === "del") {
+      if (t.t === "NVA") { t.removed = true; ok = true; msg = `<strong>✓ Bonne décision.</strong> « ${esc(t.n)} » est du <strong>gaspillage (NVA)</strong> : on l'élimine, −${t.dur} s.`; }
+      else if (t.t === "NVNE") { ok = false; msg = `<strong>✗ Mauvaise décision : on ne supprime pas une NVNE.</strong> « ${esc(t.n)} » n'ajoute pas de valeur, mais elle est
+        <strong>nécessaire</strong> (qualité, réglementation, sécurité). La supprimer exposerait le client à des défauts ou l'entreprise à une non-conformité.
+        La bonne réponse : l'<strong>alléger</strong>.`; }
+      else { ok = false; msg = `<strong>✗ Mauvaise décision : on ne supprime jamais la valeur ajoutée.</strong> « ${esc(t.n)} » est une transformation que le client paie :
+        sans elle, le produit est incomplet. Pour tenir le takt, on la <strong>déplace vers un poste moins chargé</strong>.`; }
+    } else if (action === "red") {
+      if (t.t === "NVNE") {
+        if (t.reduced) { ok = null; msg = `« ${esc(t.n)} » est déjà allégée.`; }
+        else { ok = true; msg = `<strong>✓ Bonne décision.</strong> NVNE allégée : « ${esc(t.n)} » passe de ${t.dur} s à ${t.r} s (${esc(t.how)}).`; t.dur = t.r; t.reduced = true; }
+      } else if (t.t === "NVA") { ok = false; msg = `<strong>✗ Pas assez ambitieux.</strong> « ${esc(t.n)} » est du pur <strong>gaspillage (NVA)</strong> : on ne l'allège pas, on l'<strong>élimine</strong>.`; }
+      else { ok = false; msg = `<strong>✗ Mauvaise décision : on ne rogne pas la valeur ajoutée.</strong> Raccourcir « ${esc(t.n)} » en travaillant plus vite, c'est bâcler la transformation
+        (défauts, risques). La VA se <strong>répartit</strong> entre les postes.`; }
+    }
+    if (ok === true) good++; else if (ok === false) bad++;
+    t.note = ok === false ? "ko" : ok ? "ok" : null;
+    last = { ok, msg };
+    draw();
   }
 
   function draw() {
     const takt = AVAIL / demand;
     root.querySelector("[data-dem]").textContent = `${demand} unités / jour`;
     const L = loads();
-    const sums = L.map((l) => l.reduce((a, t) => a + t.d, 0));
+    const sums = L.map((l) => l.reduce((a, t) => a + t.dur, 0));
     const total = sums.reduce((a, b) => a + b, 0);
     const max = Math.max(...sums);
     const bott = sums.indexOf(max);
-    const scale = 230 / 100; // 100 s = 230 px
+    const scale = 230 / 100;
     const x0 = 50, bw = stations === 4 ? 62 : 82, gap = stations === 4 ? 30 : 40;
     let s = `<line x1="${x0 - 6}" y1="260" x2="410" y2="260" stroke="var(--border)" stroke-width="2"/>`;
     for (let v = 0; v <= 100; v += 20) s += `<text x="${x0 - 10}" y="${264 - v * scale}" text-anchor="end" font-size="11" fill="var(--text-2)" font-family="JetBrains Mono">${v}</text>
@@ -95,10 +137,11 @@ export function mountYamazumi(root) {
       let y = 260;
       const x = x0 + 14 + i * (bw + gap);
       l.forEach((t) => {
-        const h = t.d * scale;
+        const h = t.dur * scale;
         y -= h;
-        s += `<rect x="${x}" y="${y}" width="${bw}" height="${h - 1}" rx="3" fill="${TYPE_COLOR[t.t]}"><title>${esc(t.n)} : ${t.d} s (${t.t})</title></rect>`;
-        if (h > 14) s += `<text x="${x + bw / 2}" y="${y + h / 2 + 4}" text-anchor="middle" font-size="10" fill="#fff" font-family="JetBrains Mono">${t.d}</text>`;
+        const hl = open === t.id;
+        s += `<rect x="${x}" y="${y}" width="${bw}" height="${h - 1}" rx="3" fill="${TYPE_COLOR[t.t]}" ${hl ? 'stroke="var(--amber)" stroke-width="3"' : ""}><title>${esc(t.n)} : ${t.dur} s (${t.t})</title></rect>`;
+        if (h > 14) s += `<text x="${x + bw / 2}" y="${y + h / 2 + 4}" text-anchor="middle" font-size="10" fill="#fff" font-family="JetBrains Mono">${t.id + 1}·${t.dur}s</text>`;
       });
       const over = sums[i] > takt;
       s += `<text x="${x + bw / 2}" y="${y - 6}" text-anchor="middle" font-size="12" font-weight="700" fill="${over ? "var(--waste)" : "var(--heading)"}" font-family="JetBrains Mono">${sums[i]} s</text>
@@ -110,14 +153,23 @@ export function mountYamazumi(root) {
       <text x="364" y="${ty - 9}" text-anchor="middle" font-size="11" font-weight="700" fill="#2F2A1A" font-family="JetBrains Mono">takt ${fmt(takt, 1)} s</text>`;
     svg.innerHTML = s;
 
-    list.innerHTML = tasks.map((t) => `
-      <div class="task ${t.t === "NVA" ? "nva" : ""} ${t.removed ? "removed" : ""}">
-        <span class="chip ${t.t === "VA" ? "va" : t.t === "NVA" ? "waste" : "nvne"}">${t.t}</span>
-        <span class="name">${esc(t.n)}</span><span class="dur">${t.d} s</span>
-        ${t.removed ? `<button class="btn btn-ghost btn-sm" data-restore="${t.id}">Rétablir</button>` : `
-        <div class="seg" role="group" aria-label="Poste de la tâche">${Array.from({ length: stations }, (_, k) => `<button data-move="${t.id}" data-s="${k}" aria-pressed="${Math.min(t.s, stations - 1) === k}">P${k + 1}</button>`).join("")}</div>
-        <button class="btn btn-ghost btn-sm" data-del="${t.id}" title="Supprimer la tâche">✕</button>`}
-      </div>`).join("");
+    // Tableau des postes : une carte par poste, tâches dans l'ordre de la gamme.
+    board.innerHTML = L.map((l, i) => {
+      const over = sums[i] > takt;
+      return `<div class="yama-st ${over ? "over" : "ok"}">
+        <div class="yama-st-head"><strong>Poste ${i + 1}</strong>
+          <span class="yama-load"><span class="mono">${sums[i]} s</span><span class="yama-bar"><i style="width:${Math.min(100, (sums[i] / Math.max(takt, max)) * 100)}%"></i><b style="left:${Math.min(100, (takt / Math.max(takt, max)) * 100)}%"></b></span>
+          <span class="chip ${over ? "waste" : "va"}">${over ? "au-dessus du takt" : "sous le takt"}</span></span></div>
+        ${l.length ? l.map((t) => taskRow(t)).join("") : `<p class="muted" style="margin:6px 4px;font-size:.88rem">Poste vide.</p>`}
+      </div>`;
+    }).join("") + (tasks.some((t) => t.removed) ? `<div class="yama-removed"><span class="eyebrow" style="margin:0 0 6px">Tâches supprimées</span>
+      ${tasks.filter((t) => t.removed).map((t) => `<div class="yama-gone"><span class="yama-num">${t.id + 1}</span><s>${esc(t.n)}</s> <span class="mono muted">${t.d} s</span>
+        <button class="btn btn-ghost btn-sm" data-restore="${t.id}">Rétablir</button></div>`).join("")}</div>` : "");
+
+    fb.className = `yama-feedback ${last ? (last.ok === false ? "ko" : last.ok ? "ok" : "info") : "info"}`;
+    fb.innerHTML = last ? last.msg : `Touche une tâche ci-dessous pour voir les actions possibles.`;
+    root.querySelector("[data-score]").innerHTML = `<span class="chip va">✓ ${good} bonne${good > 1 ? "s" : ""} décision${good > 1 ? "s" : ""}</span>
+      <span class="chip ${bad ? "waste" : ""}">✗ ${bad} mauvaise${bad > 1 ? "s" : ""}</span>`;
 
     const nth = total / takt;
     root.querySelector('[data-m="takt"]').innerHTML = `${fmt(takt, 1)} <small>s</small>`;
@@ -125,28 +177,61 @@ export function mountYamazumi(root) {
     root.querySelector('[data-m="nth"]').innerHTML = `${fmt(nth, 2)} <small>→ ${Math.ceil(nth - 1e-9)}</small>`;
     root.querySelector('[data-m="bal"]').innerHTML = `${fmt((total / (stations * max)) * 100, 0)} <small>%</small>`;
 
-    const vaRemoved = tasks.filter((t) => t.removed && t.t === "VA").length;
-    const nvneRemoved = tasks.filter((t) => t.removed && t.t === "NVNE").length;
     const box = root.querySelector("[data-verdict]");
     box.className = "callout";
-    if (vaRemoved) { box.classList.add("waste"); verdict.innerHTML = `<strong>Attention :</strong> tu as supprimé de la <strong>valeur ajoutée</strong>. Le client paie ces tâches : le produit ne serait plus complet.`; }
-    else if (nvneRemoved) { box.classList.add("waste"); verdict.innerHTML = `<strong>Prudence :</strong> une tâche NVNE (contrôle, réglementaire…) ne se supprime pas d'un trait de plume : on cherche à l'<strong>alléger</strong>.`; }
-    else if (max <= takt) verdict.innerHTML = `<strong>✓ Chaque poste tient le takt.</strong> La demande est livrée dans les temps. ${stations === 4 && Math.ceil(nth - 1e-9) < 4 ? "Et si 3 postes suffisaient ? Essaie." : "Bien vu : moins de postes, même demande."}`;
-    else verdict.innerHTML = `<strong>Le poste ${bott + 1} dépasse le takt</strong> (${max} s > ${fmt(takt, 1)} s) : c'est le goulot, la demande ne sera pas tenue. Supprime la NVA ou déplace des tâches.`;
+    const nvaLeft = active().filter((t) => t.t === "NVA").length;
+    if (max <= takt) {
+      verdict.innerHTML = `<strong>✓ Chaque poste tient le takt.</strong> La demande est livrée dans les temps.
+        ${stations === 4 && Math.ceil(nth - 1e-9) < 4 ? " Et si 3 postes suffisaient ? Essaie." : ""} Monte la demande pour corser le défi.`;
+    } else {
+      box.classList.add("waste");
+      verdict.innerHTML = `<strong>Le poste ${bott + 1} dépasse le takt</strong> (${max} s > ${fmt(takt, 1)} s) : c'est le goulot, la demande ne sera pas tenue.
+        ${nvaLeft ? `Il reste <strong>${nvaLeft} tâche${nvaLeft > 1 ? "s" : ""} NVA</strong> à éliminer.` : Math.ceil(nth - 1e-9) > stations ? "Même parfaitement équilibrée, la charge dépasse la capacité : allège les NVNE, ou ajoute un poste." : "Rééquilibre : confie des tâches en bordure au poste voisin, ou allège les NVNE."}`;
+    }
+  }
+
+  function taskRow(t) {
+    const isOpen = open === t.id;
+    const prev = canMove(t, -1), next = canMove(t, 1);
+    return `<div class="yama-task ${isOpen ? "open" : ""} ${t.note === "ko" ? "flash-ko" : ""}">
+      <button class="yama-row" data-open="${t.id}" aria-expanded="${isOpen}">
+        <span class="yama-num">${t.id + 1}</span><span class="chip ${TYPE_CHIP[t.t]}">${t.t}</span>
+        <span class="yama-name">${esc(t.n)}${t.reduced ? ' <small class="muted">(allégée)</small>' : ""}</span>
+        <span class="mono yama-dur">${t.dur} s</span><span class="yama-caret" aria-hidden="true">${isOpen ? "▴" : "▾"}</span>
+      </button>
+      ${isOpen ? `<div class="yama-actions">
+        <button class="btn btn-ghost btn-sm" data-act="del" data-id="${t.id}">✕ Supprimer</button>
+        <button class="btn btn-ghost btn-sm" data-act="red" data-id="${t.id}">↓ Alléger</button>
+        ${prev ? `<button class="btn btn-ghost btn-sm" data-move="-1" data-id="${t.id}">← Poste ${st(t)}</button>` : ""}
+        ${next ? `<button class="btn btn-ghost btn-sm" data-move="1" data-id="${t.id}">Poste ${st(t) + 2} →</button>` : ""}
+        ${!prev && !next ? `<span class="muted" style="font-size:.82rem">Au milieu de son poste : elle ne peut pas changer de poste sans casser l'ordre de la gamme.</span>` : ""}
+      </div>` : ""}
+    </div>`;
   }
 
   root.addEventListener("click", (e) => {
     const b = e.target.closest("button");
-    if (!b) return;
-    if (b.dataset.move) { tasks[+b.dataset.move].s = +b.dataset.s; draw(); }
-    else if (b.dataset.del) { tasks[+b.dataset.del].removed = true; draw(); }
-    else if (b.dataset.restore) { tasks[+b.dataset.restore].removed = false; draw(); }
-    else if (b.dataset.reset !== undefined) { tasks = TASKS.map((t, i) => ({ ...t, id: i, removed: false })); draw(); }
+    if (!b || !root.contains(b)) return;
+    if (b.dataset.open !== undefined) { const id = +b.dataset.open; open = open === id ? null : id; draw(); }
+    else if (b.dataset.act) decide(tasks[+b.dataset.id], b.dataset.act);
+    else if (b.dataset.move) {
+      const t = tasks[+b.dataset.id];
+      t.s = st(t) + +b.dataset.move; t.note = null;
+      last = { ok: null, msg: `« ${esc(t.n)} » passe au <strong>poste ${t.s + 1}</strong> : l'ordre de la gamme est respecté.` };
+      draw();
+    } else if (b.dataset.restore !== undefined) {
+      const t = tasks[+b.dataset.restore]; t.removed = false;
+      // replacée entre ses voisines pour respecter l'ordre
+      const a = active(), i = a.indexOf(t), p = a[i - 1], n = a[i + 1];
+      t.s = Math.max(p ? st(p) : 0, Math.min(st(t), n ? st(n) : stations - 1));
+      last = { ok: null, msg: `« ${esc(t.n)} » est rétablie au poste ${t.s + 1}.` };
+      draw();
+    } else if (b.dataset.reset !== undefined) { reset(); draw(); }
     else if (b.closest('[data-k="st"]')) {
       stations = +b.dataset.v;
       root.querySelectorAll('[data-k="st"] button').forEach((x) => x.setAttribute("aria-pressed", x === b));
       tasks.forEach((t) => { if (t.s >= stations) t.s = stations - 1; });
-      draw();
+      open = null; draw();
     }
   });
   root.querySelector('[data-k="demand"]').addEventListener("input", (e) => { demand = +e.target.value; draw(); });
@@ -549,7 +634,8 @@ export function mountKanban(root) {
       ctx.fillStyle = cssVar("--text-2"); ctx.textAlign = "right"; ctx.fillText(String(v), pad.l - 6, Y(v) + 4);
     }
     ctx.textAlign = "center";
-    for (let hh = 0; hh <= 8; hh += 2) ctx.fillText(`${hh} h`, X(hh * 60), CH - 6);
+    for (let hh = 0; hh <= 8; hh += 2) { ctx.textAlign = hh === 8 ? "right" : "center"; ctx.fillText(`${hh} h`, X(hh * 60) + (hh === 8 ? 4 : 0), CH - 6); }
+    ctx.textAlign = "center";
     const line = (run, n, alpha) => {
       const col = run.mode === "push" ? cssVar("--waste") : cssVar("--va");
       ctx.globalAlpha = alpha; ctx.strokeStyle = col; ctx.lineWidth = 2.5; ctx.beginPath();
@@ -621,7 +707,8 @@ export function mountKanban(root) {
     current.partial = false; render(); table(); setButtons();
   }
   function frame(ts) {
-    if (!playing) return;
+    if (!playing || !root.isConnected) return;
+    if (!visible) { last = ts; anim = requestAnimationFrame(frame); return; }
     const dt = Math.max(0, Math.min(0.1, (ts - last) / 1000)); last = Math.max(last, ts);
     if (visible) T = Math.min(DAY, T + dt * SPEEDS[speed]);
     render();
@@ -679,37 +766,65 @@ const ROCKS = [
 ];
 
 export function mountLake(root) {
-  const W = 780, H = 360, BED = 330;
+  const W = 780, H = 360, BED = 330, AUTO_RATE = 5; // baisse automatique : 5 % de stock par seconde
   let level = 100; // % de stock
   const treated = new Set();
-  let bx = 40, dir = 1, blocked = null, anim = null, visible = false;
+  let bx = 40, dir = 1, blocked = null, anim = null, visible = false, auto = false, lastTs = 0, drawnLevel = -1;
+  const NUM = ["①", "②", "③", "④", "⑤", "⑥", "⑦", "⑧"];
 
   root.innerHTML = `
     <div class="lab-head"><span class="tag">Labo</span><h3>Quand le stock cache les problèmes</h3></div>
     <p class="muted">Le bateau, c'est le flux de l'entreprise ; l'eau, c'est le stock ; les rochers, ce sont les problèmes.
-    Baisse le niveau de stock : les rochers apparaissent. <strong>Clique sur un rocher visible pour le traiter</strong>, sinon le bateau s'échoue.</p>
+    Baisse le niveau de stock : les rochers apparaissent. <strong>Traite chaque problème visible</strong> (touche le rocher ou son étiquette), sinon le bateau s'échoue.</p>
     <div class="lab-controls">
-      <label style="flex:1 1 300px">Niveau de stock : <strong class="mono" data-lv></strong>
+      <button class="btn btn-primary" data-auto>▼ Baisser le stock automatiquement</button>
+      <label style="flex:1 1 260px">Niveau de stock : <strong class="mono" data-lv></strong>
         <input type="range" min="0" max="100" step="1" value="100" data-level style="flex:1"></label>
       <button class="btn btn-ghost btn-sm" data-reset>Réinitialiser</button>
     </div>
+    <p class="lake-status" data-status aria-live="polite"></p>
     <div class="lake canvas-box"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Un bateau sur un lac dont le fond est couvert de rochers"></svg></div>
+    <div class="lake-chips" data-chips></div>
+    <div class="cost-gauge">
+      <div class="cg-head"><span>Coût du stock immobilisé</span><strong class="mono" data-cost></strong></div>
+      <div class="cg-bar"><i data-cg></i></div>
+      <div class="cg-scale"><span>0 k€</span><span>stock maîtrisé</span><span>120 k€</span></div>
+    </div>
     <div class="metrics">
       <div class="metric"><div class="k">Problèmes visibles</div><div class="v" data-m="vis"></div></div>
       <div class="metric"><div class="k">Problèmes traités</div><div class="v" data-m="tr"></div></div>
-      <div class="metric"><div class="k">Coût du stock</div><div class="v" data-m="cost"></div></div>
       <div class="metric"><div class="k">État du flux</div><div class="v" data-m="flow" style="font-size:1rem"></div></div>
     </div>
     <p class="lab-foot" data-foot></p>`;
   const svg = root.querySelector("svg");
+  const slider = root.querySelector("[data-level]");
+  const autoBtn = root.querySelector("[data-auto]");
   const waterY = () => 40 + (1 - level / 100) * (BED - 60);
   const rockTop = (r) => BED - (treated.has(r) ? 14 : r.h);
+  const visibleRocks = () => ROCKS.filter((r) => rockTop(r) < waterY() && !treated.has(r));
+
+  function treat(r) {
+    treated.add(r);
+    if (blocked === r) blocked = null;
+    render();
+  }
+
+  function status() {
+    const st = root.querySelector("[data-status]");
+    if (blocked) st.innerHTML = `<span class="ko-cell">⛔ Flux arrêté par « ${esc(blocked.l)} ».</span> ${auto ? "La baisse est en pause : traite ce problème pour qu'elle reprenne." : "Traite ce problème pour relancer le flux."}`;
+    else if (auto && level > 0) st.innerHTML = `<span class="mono">▼</span> Le stock baisse… Les rochers qui apparaissent sont des problèmes à traiter.`;
+    else if (level <= 0 && treated.size === ROCKS.length) st.innerHTML = `<span class="ok-cell">✓ Stock à zéro et tous les problèmes traités : le flux passe.</span>`;
+    else st.textContent = "";
+    autoBtn.textContent = auto ? "⏸ Arrêter la baisse" : level <= 0 ? "Stock au minimum" : "▼ Baisser le stock automatiquement";
+    autoBtn.disabled = !auto && level <= 0;
+  }
 
   function render() {
-    const wy = waterY();
+    const wy = waterY(), wide = root.clientWidth >= 640;
+    drawnLevel = level;
     let s = `<defs><linearGradient id="lk-w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5DADE2" stop-opacity=".75"/><stop offset="1" stop-color="#2E86C1" stop-opacity=".9"/></linearGradient></defs>
       <rect x="0" y="0" width="${W}" height="${H}" fill="var(--surface-2)"/>
-      <text x="${W / 2}" y="22" text-anchor="middle" font-size="13" fill="var(--text-2)" font-family="Poppins" font-weight="600">Entreprise, atelier, usine…</text>`;
+      <text x="${W / 2}" y="22" text-anchor="middle" font-size="${wide ? 13 : 20}" fill="var(--text-2)" font-family="Poppins" font-weight="600">Entreprise, atelier, usine…</text>`;
     ROCKS.forEach((r, i) => {
       const top = rockTop(r), out = top < wy, t = treated.has(r);
       s += `<g class="rock ${out && !t ? "out" : ""}" data-r="${i}" ${out && !t ? 'role="button" tabindex="0"' : ""} aria-label="${esc(r.l)}">
@@ -717,70 +832,98 @@ export function mountLake(root) {
           fill="${t ? "var(--va)" : out ? "#8D7B68" : "#6B5B4B"}" stroke="${out && !t ? "var(--amber)" : "none"}" stroke-width="3"/>
       </g>`;
     });
+    const fill = level >= 65 ? "#2E86C1" : level >= 30 ? "#3A93CF" : "#5DADE2";
     s += `<rect x="0" y="${wy}" width="${W}" height="${BED - wy}" fill="url(#lk-w)" pointer-events="none"/>
       <path d="M0 ${wy} ${Array.from({ length: 27 }, (_, k) => `Q${k * 30 + 15} ${wy - 4} ${k * 30 + 30} ${wy}`).join(" ")}" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2" pointer-events="none"/>
       <rect x="0" y="${BED}" width="${W}" height="${H - BED}" fill="#5B4636"/>`;
     ROCKS.forEach((r, i) => {
       const top = rockTop(r), out = top < wy;
       if (out && !treated.has(r)) {
-        const lx = Math.min(Math.max(r.x, 60), W - 60), ly = top - 10 - (i % 2) * 16;
-        s += `<g pointer-events="none"><rect x="${lx - 62}" y="${ly - 13}" width="124" height="18" rx="9" fill="var(--surface)" stroke="var(--amber)"/>
-          <text x="${lx}" y="${ly}" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--heading)">${esc(r.l)}</text></g>`;
+        if (wide) {
+          const lx = Math.min(Math.max(r.x, 70), W - 70), ly = top - 10 - (i % 2) * 18;
+          s += `<g pointer-events="none"><rect x="${lx - 70}" y="${ly - 13}" width="140" height="19" rx="9" fill="var(--surface)" stroke="var(--amber)"/>
+            <text x="${lx}" y="${ly + 1}" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--heading)">${NUM[i]} ${esc(r.l)}</text></g>`;
+        } else {
+          s += `<g pointer-events="none"><circle cx="${r.x}" cy="${top - 4}" r="19" fill="var(--amber)" stroke="#fff" stroke-width="3"/>
+            <text x="${r.x}" y="${top + 4}" text-anchor="middle" font-size="22" font-weight="800" fill="#2F2A1A">${i + 1}</text></g>`;
+        }
       } else if (treated.has(r) && out) {
-        s += `<text x="${r.x}" y="${top - 6}" text-anchor="middle" font-size="14" fill="var(--va)" pointer-events="none">✓</text>`;
+        s += `<text x="${r.x}" y="${top - 6}" text-anchor="middle" font-size="${wide ? 14 : 24}" fill="var(--va)" pointer-events="none">✓</text>`;
       }
     });
     s += `<g data-boat transform="translate(${bx} ${wy})" pointer-events="none">
-        <path d="M-30 -6 L30 -6 L20 10 L-20 10 Z" fill="${blocked ? "var(--waste)" : "var(--slate)"}"/>
+        <g transform="scale(${wide ? 1 : 1.5})"><path d="M-30 -6 L30 -6 L20 10 L-20 10 Z" fill="${blocked ? "var(--waste)" : "var(--slate)"}"/>
         <path d="M-2 -6 V-46 L24 -12 Z" fill="var(--surface)" stroke="var(--slate)" stroke-width="2"/>
-        <text x="0" y="6" text-anchor="middle" font-size="9" fill="#fff" font-weight="700">FLUX</text></g>`;
+        <text x="0" y="6" text-anchor="middle" font-size="9" fill="#fff" font-weight="700">FLUX</text></g></g>`;
     svg.innerHTML = s;
     svg.querySelectorAll(".rock.out").forEach((g) => {
-      const act = () => { treated.add(ROCKS[+g.dataset.r]); if (blocked === ROCKS[+g.dataset.r]) blocked = null; render(); };
+      const act = () => treat(ROCKS[+g.dataset.r]);
       g.addEventListener("click", act);
       g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); act(); } });
       g.style.cursor = "pointer";
     });
-    const vis = ROCKS.filter((r) => rockTop(r) < wy && !treated.has(r)).length;
-    root.querySelector("[data-lv]").textContent = `${level} %`;
-    root.querySelector('[data-m="vis"]').innerHTML = `${vis} <small>/ ${ROCKS.length}</small>`;
+    const vis = visibleRocks();
+    root.querySelector("[data-chips]").innerHTML = vis.length
+      ? `<span class="muted" style="font-size:.85rem">À traiter :</span>` + vis.map((r) => `<button class="btn btn-sm lake-chip" data-treat="${ROCKS.indexOf(r)}">${ROCKS.indexOf(r) + 1}. ${esc(r.l)} <span aria-hidden="true">→ traiter</span></button>`).join("")
+      : `<span class="muted" style="font-size:.85rem">${treated.size ? `${treated.size} problème(s) traité(s).` : "Aucun problème visible pour l'instant."}</span>`;
+    root.querySelectorAll("[data-treat]").forEach((b) => b.addEventListener("click", () => treat(ROCKS[+b.dataset.treat])));
+    root.querySelector("[data-lv]").textContent = `${Math.round(level)} %`;
+    slider.value = Math.round(level);
+    root.querySelector('[data-m="vis"]').innerHTML = `${vis.length} <small>/ ${ROCKS.length}</small>`;
     root.querySelector('[data-m="tr"]').innerHTML = `${treated.size} <small>/ ${ROCKS.length}</small>`;
-    root.querySelector('[data-m="cost"]').innerHTML = `${fmt(level * 1.2, 0)} <small>k€ immobilisés</small>`;
+    const cost = level * 1.2, cc = level >= 65 ? "var(--waste)" : level >= 30 ? "var(--amber)" : "var(--va)";
+    root.querySelector("[data-cost]").innerHTML = `<span style="color:${cc}">${fmt(cost, 0)} k€</span>`;
+    const cg = root.querySelector("[data-cg]"); cg.style.width = `${level}%`; cg.style.background = cc;
     root.querySelector('[data-m="flow"]').innerHTML = blocked ? `<span class="ko-cell">Échoué : ${esc(blocked.l)}</span>` : `<span class="ok-cell">Il avance</span>`;
     const foot = root.querySelector("[data-foot]");
     foot.innerHTML = level >= 95 ? "Stock élevé : tout semble aller bien… mais les problèmes sont seulement cachés, et le stock coûte cher."
       : treated.size === ROCKS.length ? "<strong>Bravo :</strong> tous les problèmes sont traités ; le flux passe avec très peu de stock. C'est l'esprit du juste-à-temps."
       : "Stock réduit : les problèmes apparaissent. Le juste-à-temps baisse le stock <strong>pour les rendre visibles et les traiter</strong>, pas pour faire échouer le bateau.";
+    status();
   }
 
   function collide() {
     const wy = waterY();
-    return ROCKS.find((r) => !treated.has(r) && rockTop(r) < wy + 12 && Math.abs(bx - r.x) < r.w / 2 + 22);
+    return ROCKS.find((r) => !treated.has(r) && rockTop(r) < wy && Math.abs(bx - r.x) < r.w / 2 + 22); // seuls les rochers visibles (donc traitables) bloquent
   }
-  function tick() {
-    if (!visible) return;
+  function tick(ts) {
+    if (!visible || !root.isConnected) return;
+    const dt = lastTs ? Math.max(0, Math.min(0.1, (ts - lastTs) / 1000)) : 0; lastTs = ts;
+    if (auto && !blocked) {
+      level = Math.max(0, level - AUTO_RATE * dt);
+      if (level <= 0) auto = false;
+      if (Math.abs(level - drawnLevel) >= 0.5 || level <= 0) render();
+    }
     if (!blocked) {
-      bx += dir * 1.4;
+      bx += dir * 84 * dt;
       if (bx > W - 40) dir = -1;
       if (bx < 40) dir = 1;
       const c = collide();
-      if (c) blocked = c;
-      const boat = svg.querySelector("[data-boat]");
-      if (c) render();
-      else if (boat) boat.setAttribute("transform", `translate(${bx} ${waterY() + Math.sin(bx / 14) * 1.5})`);
+      if (c) { blocked = c; render(); }
+      else { const boat = svg.querySelector("[data-boat]"); if (boat) boat.setAttribute("transform", `translate(${bx} ${waterY() + Math.sin(bx / 14) * 1.5})`); }
     }
     anim = requestAnimationFrame(tick);
   }
-  root.querySelector("[data-level]").addEventListener("input", (e) => {
+  slider.addEventListener("input", (e) => {
+    auto = false;
     level = +e.target.value;
     if (blocked && !collide()) blocked = null;
     render();
   });
+  autoBtn.addEventListener("click", () => {
+    auto = !auto;
+    if (auto && reducedMotion()) { // sans animation : on descend directement jusqu'au prochain rocher
+      while (level > 0 && !visibleRocks().length) level = Math.max(0, level - 1);
+      auto = false;
+    }
+    render();
+  });
   root.querySelector("[data-reset]").addEventListener("click", () => {
-    level = 100; treated.clear(); blocked = null; root.querySelector("[data-level]").value = 100; render();
+    level = 100; treated.clear(); blocked = null; auto = false; render();
   });
   render();
-  whenVisible(root, () => { visible = true; if (!reducedMotion()) { cancelAnimationFrame(anim); anim = requestAnimationFrame(tick); } }, () => { visible = false; cancelAnimationFrame(anim); });
+  whenVisible(root, () => { visible = true; lastTs = 0; if (!reducedMotion()) { cancelAnimationFrame(anim); anim = requestAnimationFrame(tick); } }, () => { visible = false; cancelAnimationFrame(anim); });
+  window.addEventListener("resize", () => { if (root.isConnected) render(); });
 }
 
 /* =====================================================================

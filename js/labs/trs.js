@@ -153,7 +153,7 @@ export function mountTpmPyramid(root) {
   function draw() {
     let s = "";
     LV.forEach((lv, i) => {
-      const y = 20 + i * 62, half = 34 + i * 44, h = 54;
+      const y = 20 + i * 62, half = 40 + i * 42, h = 54;
       const target = after ? i === 3 : i === 0;
       s += `<path d="M${170 - half} ${y + h}L${170 - half + 22} ${y}H${170 + half - 22}L${170 + half} ${y + h}Z" fill="${target ? "var(--va)" : "var(--surface-2)"}" stroke="var(--slate)" stroke-width="1.5"/>
         <text x="170" y="${y + 24}" text-anchor="middle" font-family="JetBrains Mono" font-size="15" font-weight="500" fill="${target ? "#fff" : "var(--heading)"}">${lv.n}</text>
