@@ -222,7 +222,7 @@ const CAUSES = [
   { t: "Caisses de stockage inadaptées", a: "materiel" },
   { t: "Machine à ébavurer en panne", a: "materiel" },
   { t: "Machines de production mal nettoyées", a: "materiel" },
-  { t: "Absentéisme, recours à l'intérim", a: "mo" },
+  { t: "Erreurs de dosage par les nouveaux arrivants", a: "mo" },
   { t: "Personnel pas assez formé", a: "mo" },
 ];
 
@@ -255,7 +255,7 @@ const CHAINS = {
     ["Aucune règle de stockage ni de manutention des emballages", ["Les caristes sont brutaux", "blame"], ["Le carton est un matériau fragile", "fatal"]]] },
   "Mise en sachet trop longue": { r: "standard", lv: [
     ["Chaque opérateur s'y prend à sa façon", ["Les opérateurs sont lents", "blame"], ["Il faut embaucher une personne de plus", "sol"]],
-    ["Il n'existe aucun mode opératoire pour la mise en sachet", ["Les intérimaires ne veulent pas bien faire", "blame"], ["Les commandes sont plus grosses en fin de mois", "off"]]] },
+    ["Il n'existe aucun mode opératoire pour la mise en sachet", ["Certains opérateurs traînent volontairement", "blame"], ["Les commandes sont plus grosses en fin de mois", "off"]]] },
   "Empaquetage trop complexe": { r: "standard", lv: [
     ["Le paquet a été dessiné sans consulter l'atelier", ["Les opérateurs se plaignent toujours", "blame"], ["Il faut un robot d'emballage", "sol"]],
     ["Aucune règle n'impose de valider un nouveau conditionnement avec la production", ["Le service marketing ne connaît rien à l'usine", "blame"], ["Les clients aiment les beaux paquets", "off"]]] },
@@ -280,9 +280,9 @@ const CHAINS = {
   "Machines de production mal nettoyées": { r: "maint", lv: [
     ["Le nettoyage n'est fait que « quand on a le temps »", ["Les opérateurs sont négligents", "blame"], ["Il faut une entreprise de nettoyage", "sol"]],
     ["Le nettoyage et l'inspection ne sont pas confiés aux exploitants dans leur temps de travail", ["Le savon salit forcément", "fatal"], ["Les machines sont mal conçues", "off"]]] },
-  "Absentéisme, recours à l'intérim": { r: "forma", lv: [
-    ["Les intérimaires prennent un poste sans accueil ni formation", ["Les gens ne veulent plus travailler", "blame"], ["Il faut sanctionner les absences", "sol"]],
-    ["Il n'existe aucun plan d'accueil et de formation des nouveaux", ["L'agence d'intérim envoie de mauvais profils", "blame"], ["Il y a trop de commandes", "off"]]] },
+  "Erreurs de dosage par les nouveaux arrivants": { r: "forma", lv: [
+    ["Les nouveaux apprennent le dosage « sur le tas », en regardant un collègue", ["Les nouveaux ne sont pas sérieux", "blame"], ["Il faut installer un doseur automatique", "sol"]],
+    ["Il n'existe aucun plan d'accueil et de formation des nouveaux", ["Les anciens n'aiment pas transmettre", "blame"], ["Le personnel change souvent dans l'industrie", "fatal"]]] },
   "Personnel pas assez formé": { r: "forma", lv: [
     ["Les formations sont reportées faute de temps", ["Le personnel ne veut pas apprendre", "blame"], ["Il faut un module de formation en ligne", "sol"]],
     ["Aucun plan de formation ni suivi des compétences n'existe", ["Les chefs d'équipe ne s'en occupent pas", "blame"], ["La production passe avant tout", "fatal"]]] },
@@ -363,9 +363,9 @@ function branchSVG(m, chain, nLevels) {
 
 // Étape 1 : 7 remarques à classer (au moins une par M), les autres sont placées ensuite automatiquement.
 const PICK1 = ["Glycérine de qualité insuffisante", "Étiquettes qui ne collent pas", "Mise en sachet trop longue", "Températures trop hautes dans l'atelier",
-  "Caisses de stockage inadaptées", "Machine à ébavurer en panne", "Absentéisme, recours à l'intérim"];
+  "Caisses de stockage inadaptées", "Machine à ébavurer en panne", "Erreurs de dosage par les nouveaux arrivants"];
 // Étape 2 : 4 remarques creusées à la main, une par cause racine ; les autres chaînes sont données.
-const PICK2 = ["Étiquettes qui ne collent pas", "Sachets d'emballage souvent abîmés", "Machine à ébavurer en panne", "Absentéisme, recours à l'intérim"];
+const PICK2 = ["Étiquettes qui ne collent pas", "Sachets d'emballage souvent abîmés", "Machine à ébavurer en panne", "Erreurs de dosage par les nouveaux arrivants"];
 const BEST_ROOT = "standard";
 const JUSTIF = [
   { t: "Elle explique le plus de remarques (5 sur 15) : un seul chantier supprime le plus grand nombre de retours.", ok: true },
@@ -406,7 +406,7 @@ export function mountIshikawa(root) {
     </div>
     <div data-step3 hidden>
       <h4 class="ik-step"><span>3</span>Choisir la cause racine à éliminer en premier</h4>
-      <p class="muted" style="margin-top:0">Les 15 chaînes aboutissent à 4 causes racines. Tu ne peux lancer qu'un chantier ce mois-ci : lequel ?</p>
+      <p class="muted" style="margin-top:0">Les 15 chaînes (les tiennes et celles complétées automatiquement) aboutissent à 4 causes racines. Chaque carte indique combien de remarques elle explique. Tu ne peux lancer qu'un chantier ce mois-ci : lequel ?</p>
       <div data-s3></div>
     </div>`;
   const fish = root.querySelector("[data-fish]");
@@ -510,10 +510,10 @@ export function mountIshikawa(root) {
     box.innerHTML = `
       <div class="iw-roots">${rootsList.map((k) => `
         <button class="iw-rootbtn${s3.wrongPicks.has(k) ? " ko" : ""}${found && k === BEST_ROOT ? " ok" : ""}" data-root="${k}"${found || s3.wrongPicks.has(k) ? " disabled" : ""}>
-          <strong>${ROOTS[k].l}</strong>
+          <span class="iw-rhead"><strong>${ROOTS[k].l}</strong><span class="iw-count">${linked(k).length} remarques</span></span>
           <span class="iw-rlist">${linked(k).map(esc).join(" · ")}</span>
         </button>`).join("")}</div>
-      ${s3.pick && !found ? `<p class="yama-feedback ko" role="status">✗ « ${ROOTS[s3.pick].l} » n'explique que ${linked(s3.pick).length} remarques. Compte les remarques reliées à chaque cause racine : laquelle en élimine le plus d'un coup ?</p>` : ""}
+      ${s3.pick && !found ? `<p class="yama-feedback ko" role="status">✗ « ${ROOTS[s3.pick].l} » n'explique que ${linked(s3.pick).length} remarques. Laquelle en élimine le plus d'un coup ?</p>` : ""}
       ${found ? `
         <p class="yama-feedback ok" role="status">✓ « ${ROOTS[BEST_ROOT].l} » : ${linked(BEST_ROOT).length} remarques sur 15.</p>
         <p class="iw-q"><strong>Pourquoi est-ce le meilleur choix ?</strong> (2 réponses attendues)</p>
@@ -536,7 +536,7 @@ export function mountIshikawa(root) {
           <div class="iw-bar"><i style="width:${(x.n / rows[0].n) * 100}%"></i></div>
           <p style="margin:6px 0 0;font-size:.88rem"><strong>Contre-mesure :</strong> ${ROOTS[x.k].act}</p>
         </div>`).join("")}</div>
-      <div class="callout reveal"><p><strong>15 symptômes, 4 causes racines.</strong> Ouvrir les fenêtres, racheter des caisses ou sanctionner les absents
+      <div class="callout reveal"><p><strong>15 symptômes, 4 causes racines.</strong> Ouvrir les fenêtres, racheter des caisses ou demander aux nouveaux « de faire attention »
       coûterait cher sans rien régler. On élimine d'abord la cause qui explique le plus de retours, on mesure l'effet, puis on passe à la suivante.
       ${errs ? `Sur les 5 pourquoi, ${errs} piège${errs > 1 ? "s" : ""} rencontré${errs > 1 ? "s" : ""} : le plus courant est d'accuser une personne, alors que l'on cherche une défaillance du système.` : ""}</p></div>`;
   }

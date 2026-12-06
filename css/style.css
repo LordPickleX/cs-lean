@@ -860,3 +860,5 @@ footer.site-footer { max-width: var(--max); margin: 0 auto; padding: 24px 20px 1
 .iw-check small { display: block; margin-top: 4px; color: var(--waste); font-size: .8rem; }
 .iw-opt:disabled { cursor: default; }
 .iw-check.ko { text-decoration: none; opacity: 1; color: var(--heading); }
+.iw-rhead { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.iw-count { font: 700 .8rem var(--font-mono, monospace); background: var(--amber); color: #2F2A1A; border-radius: 999px; padding: 2px 9px; white-space: nowrap; }
