@@ -68,10 +68,28 @@ function goTool(id) {
 }
 
 /* ---------------- Accueil ---------------- */
+// Notion du jour : une notion du lexique ou de la boîte à outils, qui change chaque jour (la même pour toute la journée).
+function notionTile() {
+  const pool = [
+    ...glossary.map((g) => ({ name: g.t, d: g.d, m: g.m })),
+    ...tools.map((t) => ({ name: t.name, d: t.what, m: t.m, tool: t.id })),
+  ];
+  const now = new Date();
+  const day = Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 864e5);
+  const n = pool[(day * 7919) % pool.length];
+  const mod = findModule(n.m);
+  const open = mod?.status === "available";
+  const href = open ? `#/module/${mod.id}` : n.tool ? `#/outils?t=${n.tool}` : "#/flashcards";
+  const cta = open ? `Revoir dans « ${esc(mod.title)} »` : n.tool ? "Voir dans la boîte à outils" : "Réviser avec les flashcards";
+  return `<a class="tile notion" href="${href}">
+    <span class="eyebrow">💡 Notion du jour · ${now.toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}</span>
+    <strong class="notion-t">${esc(n.name)}</strong>
+    <span class="notion-d">${esc(n.d)}</span>
+    <span class="notion-cta">${cta}</span></a>`;
+}
 function renderHome() {
   const avail = allModules.filter((m) => m.status === "available");
   const totalLean = allModules.filter((m) => m.status !== "locked").length;
-  const quizzes = avail.map((m) => store.moduleQuiz(m.id)).filter(Boolean);
   const last = store.last();
   const lastMod = last && avail.find((m) => m.id === last.m);
   const resume = lastMod ? { id: lastMod.id, title: lastMod.title, s: last.s || "", sTitle: last.t || "" } : null;
@@ -97,7 +115,7 @@ function renderHome() {
     <section class="stats">
       <div class="card info stat"><div class="v">${avail.length} / ${totalLean}</div><div class="muted">modules Lean disponibles</div></div>
       <div class="card info stat"><div class="v">${questions.length}</div><div class="muted">questions dans la banque du QCM</div></div>
-      <div class="card info stat"><div class="v">${quizzes.length ? `${quizzes.reduce((a, q) => a + q.score, 0)} / ${quizzes.reduce((a, q) => a + q.total, 0)}` : "–"}</div><div class="muted">meilleur score aux quiz de modules</div></div>
+      ${notionTile()}
     </section>
 
     <section style="margin-bottom:48px">

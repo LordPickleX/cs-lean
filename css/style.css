@@ -230,7 +230,13 @@ html, body { overflow-x: clip; }
 .house .part.lit text { fill: #fff; }
 .house text { font-family: var(--font-title); font-weight: 600; pointer-events: none; }
 
-.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 48px; }
+.stats { display: grid; grid-template-columns: 1fr 1fr 2fr; gap: 16px; margin-bottom: 48px; }
+@media (max-width: 900px) { .stats { grid-template-columns: 1fr 1fr; } .stats .notion { grid-column: 1 / -1; } }
+.notion { gap: 4px; padding: 16px 56px 16px 20px; }
+.notion .eyebrow { margin: 0; }
+.notion-t { font: 700 1.15rem var(--font-title); color: var(--heading); }
+.notion-d { color: var(--text-2); font-size: .9rem; line-height: 1.45; }
+.notion-cta { margin-top: 4px; font-weight: 600; font-size: .85rem; color: var(--va-ink, var(--va)); }
 .stat { padding: 20px; }
 .stat .v { font: 700 1.8rem var(--font-title); color: var(--heading); }
 @media (max-width: 560px) { .stats { grid-template-columns: 1fr; } }
