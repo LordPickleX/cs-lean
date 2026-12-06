@@ -15,6 +15,8 @@ const app = document.getElementById("app");
 const moduleLoaders = {
   "flux-gaspillages": () => import("./modules/flux-gaspillages.js"),
   "juste-a-temps": () => import("./modules/juste-a-temps.js"),
+  jidoka: () => import("./modules/jidoka.js"),
+  "trs-tpm": () => import("./modules/trs-tpm.js"),
 };
 
 /* ---------------- Thème ---------------- */
@@ -43,7 +45,7 @@ async function route() {
   window.scrollTo(0, 0);
   if (nav === "home") renderHome();
   else if (nav === "parcours") renderParcours();
-  else if (nav === "module") await renderModule(parts[1]);
+  else if (nav === "module") await renderModule(parts[1], params);
   else if (nav === "examen") cleanup = renderExam(app, params);
   else if (nav === "outils") renderTools(app, params);
   else if (nav === "formules") renderFormulas(app, params);
@@ -67,6 +69,9 @@ function renderHome() {
   const avail = allModules.filter((m) => m.status === "available");
   const totalLean = allModules.filter((m) => m.status !== "locked").length;
   const quizzes = avail.map((m) => store.moduleQuiz(m.id)).filter(Boolean);
+  const last = store.last();
+  const lastMod = last && avail.find((m) => m.id === last.m);
+  const resume = lastMod ? { id: lastMod.id, title: lastMod.title, s: last.s || "", sTitle: last.t || "" } : null;
   app.innerHTML = `
     <section class="hero reveal">
       <div>
@@ -74,9 +79,11 @@ function renderHome() {
         <h1>Comprendre le Lean en le voyant fonctionner.</h1>
         <p class="lead">Des concepts clés expliqués simplement, des simulations pour les manipuler, et des outils de révision pour le QCM final.</p>
         <div class="hero-actions">
-          <a class="btn btn-primary" href="#/module/flux-gaspillages">Commencer le parcours →</a>
+          ${resume ? `<a class="btn btn-primary" href="#/module/${resume.id}?s=${resume.s}">Continuer le parcours →</a>` : `<a class="btn btn-primary" href="#/module/${avail[0].id}">Commencer le parcours →</a>`}
           <a class="btn btn-ghost" href="#/examen">Examen blanc</a>
         </div>
+        ${resume ? `<p class="resume-hint muted">Reprendre : <strong>${esc(resume.title)}</strong>${resume.sTitle ? ` · ${esc(resume.sTitle)}` : ""}</p>` : ""}
+        <a class="btn btn-ghost btn-sm hero-list" href="#/parcours">📚 Voir la liste des ${allModules.filter((m) => !m.chapter.locked).length} modules du parcours</a>
       </div>
       <div class="card house" style="padding:14px">
         ${houseSVG()}
@@ -173,7 +180,7 @@ function renderParcours() {
 }
 
 /* ---------------- Module ---------------- */
-async function renderModule(id) {
+async function renderModule(id, params = new URLSearchParams()) {
   const meta = findModule(id);
   if (!meta || meta.status !== "available" || !moduleLoaders[id]) return renderNotFound();
   app.innerHTML = `<p class="muted">Chargement…</p>`;
@@ -218,6 +225,7 @@ async function renderModule(id) {
     entries.forEach((e) => {
       if (!e.isIntersecting) return;
       const sid = e.target.dataset.sec;
+      store.setLast(id, sid, S.find((x) => x.id === sid)?.title);
       app.querySelectorAll(".toc a").forEach((a) => a.classList.toggle("active", a.dataset.sec === sid));
       app.querySelector(`.toc a[data-sec="${sid}"]`)?.scrollIntoView({ block: "nearest", inline: "center" });
       if (!seen.has(sid)) {
@@ -229,6 +237,9 @@ async function renderModule(id) {
     });
   }, { rootMargin: "-35% 0px -55% 0px" });
   app.querySelectorAll("section.section").forEach((s) => io.observe(s));
+  if (store.last()?.m !== id) store.setLast(id, S[0].id, S[0].title);
+  const target = params.get("s");
+  if (target && document.getElementById(`sec-${target}`)) setTimeout(() => document.getElementById(`sec-${target}`).scrollIntoView({ behavior: "smooth" }), 60);
   cleanup = () => io.disconnect();
 }
 

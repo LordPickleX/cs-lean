@@ -17,6 +17,10 @@ export const store = {
   },
   seenSections(moduleId) { return state.sections[moduleId] || []; },
 
+  // Dernier module (et dernière section) consultés : pour « Continuer le parcours ».
+  setLast(m, s, t) { state.last = { m, s, t, at: Date.now() }; save(); },
+  last() { return state.last || null; },
+
   // Mémorise les questions ratées pour la révision ciblée.
   recordAnswer(qid, correct) {
     if (correct) delete state.wrong[qid];

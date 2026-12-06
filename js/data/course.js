@@ -17,8 +17,8 @@ export const chapters = [
     modules: [
       { id: "flux-gaspillages", title: "Flux et gaspillages", status: "available", duration: "45 min", summary: "VA / NVA / NVNE, les 3M, les 8 muda (TIMWOODS) et le vocabulaire du flux." },
       { id: "juste-a-temps", title: "Juste-à-temps", status: "available", duration: "50 min", summary: "Takt time, kanban, flux tiré et heijunka : produire la bonne quantité, au bon moment." },
-      { id: "jidoka", title: "Jidoka et qualité", status: "soon", summary: "Autonomation, andon, poka-yoke, Ishikawa et 5 Pourquoi." },
-      { id: "trs-tpm", title: "TRS et TPM", status: "soon", summary: "Mesurer la performance d'un équipement et le maintenir." },
+      { id: "jidoka", title: "Jidoka et qualité", status: "available", duration: "45 min", summary: "Autonomation, genchi genbutsu, andon, poka-yoke, Ishikawa et 5 pourquoi." },
+      { id: "trs-tpm", title: "TRS et TPM", status: "available", duration: "35 min", summary: "Mesurer la performance d'un équipement et le maintenir." },
     ],
   },
   {

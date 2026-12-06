@@ -627,3 +627,26 @@ footer.site-footer { max-width: var(--max); margin: 0 auto; padding: 24px 20px 1
 .task { padding: 6px 8px; gap: 6px 8px; }
 .task .name { flex: 1 1 130px; }
 .seq span { width: 28px; height: 28px; font-size: .85rem; }
+.sort-item .seg button[style*="--on"][aria-pressed="true"] { background: var(--on); color: #fff; }
+.hero .resume-hint { margin: 12px 0 0; font-size: .92rem; }
+.hero .hero-list { margin-top: 14px; }
+
+/* ---------- Modules jidoka et TRS ---------- */
+.whys { list-style: none; padding: 0; margin: 0 0 8px; display: grid; gap: 8px; }
+.whys li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px; padding: 10px 14px; border-radius: 10px; background: var(--surface-2); border-left: 4px solid var(--amber); }
+.andon-board { display: grid; gap: 10px; background: var(--slate); border-radius: var(--radius-s); padding: 16px; }
+.andon-board > div { display: grid; grid-template-columns: 34px auto; gap: 2px 12px; align-items: center; color: #fff; }
+.andon-board i { grid-row: span 2; width: 30px; height: 30px; border-radius: 50%; box-shadow: 0 0 14px currentColor; }
+.andon-board span { font-size: .88rem; opacity: .85; }
+.trs-ctl { display: flex; flex-direction: column; gap: 4px; font-size: .9rem; }
+.trs-ctl input { width: 100%; }
+.cascade { display: grid; gap: 8px; margin-top: 16px; }
+.cas-row { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 2px 12px; align-items: center; }
+.cas-label { font-size: .88rem; }
+.cas-bar { display: flex; height: 26px; background: var(--surface-2); border-radius: 6px; overflow: hidden; }
+.cas-fill { background: var(--slate); color: #fff; display: flex; align-items: center; padding-left: 8px; transition: width .3s; white-space: nowrap; }
+.cas-fill b { font: 500 .78rem var(--font-mono); }
+.cas-loss { transition: width .3s; opacity: .9; }
+.cas-note { grid-column: 2; font-size: .78rem; }
+@media (max-width: 640px) { .cas-row { grid-template-columns: 1fr; } .cas-note { grid-column: 1; } }
+.steps-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; }

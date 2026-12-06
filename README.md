@@ -10,7 +10,7 @@ formules avec exercices, flashcards et examen blanc au format du QCM final.
 | Rubrique | Contenu |
 | --- | --- |
 | **Parcours** | Les modules du cours, chapitre par chapitre. Chaque module suit le même rythme : accroche, concepts, labo interactif, quiz, « à retenir ». |
-| **Modules disponibles** | *Flux et gaspillages* (règles d'écoulement, VA / NVA / NVNE, 3M, 8 muda, vocabulaire du flux) et *Juste-à-temps* (takt time et Yamazumi, kanban, stock et problèmes cachés, heijunka, atelier en 5 rounds). |
+| **Modules disponibles** | *Flux et gaspillages* (règles d'écoulement, VA / NVA / NVNE, 3M, 8 muda, vocabulaire du flux) et *Juste-à-temps* (takt time et Yamazumi, kanban, stock et problèmes cachés, heijunka, atelier en 5 rounds), *Jidoka* (ligne avec défaut, genchi genbutsu, andon, poka-yoke, 5 pourquoi, Ishikawa) et *TRS et TPM* (cascade des temps, classement des pertes, exercice guidé, pyramide des arrêts). |
 | **Outils** | Plus de 40 outils du Lean, placés dans la Maison du Lean et reliés aux 5 principes, avec leur fonctionnement en bref. |
 | **Formules** | Takt time, goulot, loi de Little, lead time, PCE, TRS, RPN, matrice cause-effet… avec des exercices générés au hasard (données inutiles et pièges compris). |
 | **Flashcards** | Cartes recto / verso filtrées par thème, avec répétition espacée (boîtes de Leitner). |
