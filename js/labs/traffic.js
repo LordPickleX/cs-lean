@@ -9,6 +9,7 @@ const TYPES = {
   velo: { len: 12, vmax: 40, color: "--waste", lane: 2, label: "Vélos" },
 };
 const scale = 2; // px par (km/h · s)
+const WINDOW = 60; // secondes affichées sur la courbe
 const MIX = ["camion", "voiture", "voiture", "voiture", "moto", "velo", "velo"];
 
 export function mountTraffic(root) {
@@ -27,7 +28,7 @@ export function mountTraffic(root) {
     </div>
     <div class="gauges" data-gauges></div>
     <div class="canvas-box" style="margin-top:12px"><canvas data-chart aria-label="Évolution du débit dans le temps"></canvas></div>
-    <p class="muted" style="font-size:.82rem;margin:6px 0 0">Débit moyen sur 20 s glissantes, pendant les 2 dernières minutes. Les traits verticaux marquent l'activation ou le retrait d'une règle.</p>
+    <p class="muted" style="font-size:.82rem;margin:6px 0 0">Débit moyen sur 20 s glissantes, pendant la dernière minute. Les traits verticaux marquent l'activation ou le retrait d'une règle.</p>
     <p class="lab-foot">Moins de vitesse de pointe ne veut pas dire moins de débit : c'est la <strong>régularité</strong> du flux qui fait la performance.</p>`;
 
   const ctx = setupCanvas(root.querySelector("canvas:not([data-chart])"), W, H);
@@ -41,7 +42,7 @@ export function mountTraffic(root) {
 
   // Jauges : valeur, échelle, sens (plus haut = mieux ?)
   const GAUGES = [
-    { k: "thr", label: "Débit", unit: "véh./min", max: 60, good: "high" },
+    { k: "thr", label: "Débit", unit: "véh./min", max: 90, good: "high" },
     { k: "tt", label: "Retard moyen", unit: "s vs route libre", max: 12, good: "low" },
     { k: "sd", label: "Irrégularité", unit: "s (écart-type)", max: 8, good: "low" },
     { k: "lost", label: "Refoulés à l'entrée", unit: "sur 20 s", max: 10, good: "low" },
@@ -73,15 +74,15 @@ export function mountTraffic(root) {
   }));
 
   function drawChart() {
-    const pad = { l: 36, r: 12, t: 14, b: 22 }, w = CW - pad.l - pad.r, h = CH - pad.t - pad.b;
-    const span = 120, t0 = Math.max(0, t - span), ymax = 60;
+    const pad = { l: 58, r: 12, t: 14, b: 22 }, w = CW - pad.l - pad.r, h = CH - pad.t - pad.b;
+    const span = WINDOW, t0 = t - span, ymax = 90;
     cctx.clearRect(0, 0, CW, CH);
     cctx.font = "11px Inter, sans-serif";
     cctx.strokeStyle = cssVar("--border"); cctx.lineWidth = 1;
-    [0, 20, 40, 60].forEach((v) => {
+    [0, 20, 40, 60, 80].forEach((v) => {
       const y = pad.t + h - (v / ymax) * h;
       cctx.beginPath(); cctx.moveTo(pad.l, y); cctx.lineTo(pad.l + w, y); cctx.stroke();
-      cctx.fillStyle = cssVar("--text-2"); cctx.fillText(String(v), 8, y + 4);
+      cctx.fillStyle = cssVar("--text-2"); cctx.textAlign = "right"; cctx.fillText(String(v), pad.l - 8, y + 4); cctx.textAlign = "left";
     });
     const X = (tt) => pad.l + ((tt - t0) / span) * w;
     marks.filter((m) => m.t >= t0).forEach((m, i) => {
@@ -100,9 +101,10 @@ export function mountTraffic(root) {
     });
     cctx.stroke();
     cctx.fillStyle = cssVar("--text-2");
-    cctx.fillText("il y a 2 min", pad.l, CH - 6);
+    cctx.fillText("il y a 1 min", pad.l, CH - 6);
     cctx.fillText("maintenant", CW - pad.r - 62, CH - 6);
-    cctx.fillText("véh./min", 4, pad.t - 3);
+    cctx.save(); cctx.translate(14, pad.t + h / 2); cctx.rotate(-Math.PI / 2); cctx.textAlign = "center";
+    cctx.fillText("débit (véh./min)", 0, 0); cctx.restore();
   }
 
   function laneFor(type) {
@@ -170,6 +172,13 @@ export function mountTraffic(root) {
     });
     exits = exits.filter((e) => t - e.at < 20);
     lost = lost.filter((x) => t - x < 20);
+    // Échantillon du débit (20 s glissantes) toutes les 0,5 s, y compris pendant le préchauffage
+    if (t - lastSample >= 0.5) {
+      const span = Math.min(20, t);
+      history.push({ t, v: exits.length > 3 && span > 3 ? (exits.length / span) * 60 : null });
+      lastSample = t;
+      while (history.length && history[0].t < t - WINDOW - 5) history.shift();
+    }
   }
 
   function draw() {
@@ -224,10 +233,8 @@ export function mountTraffic(root) {
       setGauge("thr", thr, fmt(thr, 0));
       setGauge("tt", mean, fmt(mean));
       setGauge("sd", sd, fmt(sd));
-      if (t - lastSample >= 0.5) { history.push({ t, v: thr }); lastSample = t; }
-    } else if (t - lastSample >= 0.5) { history.push({ t, v: null }); lastSample = t; }
+    }
     setGauge("lost", lost.length, String(lost.length));
-    while (history.length && history[0].t < t - 130) history.shift();
     drawChart();
   }
 
@@ -246,8 +253,8 @@ export function mountTraffic(root) {
     last = performance.now();
     raf = requestAnimationFrame(frame);
   }
-  // Préchauffage : la route est déjà en circulation à l'arrivée sur la page.
-  for (let i = 0; i < 900; i++) update(1 / 30);
+  // Préchauffage : la route roule déjà et la courbe couvre toute la fenêtre dès l'affichage.
+  for (let i = 0; i < (WINDOW + 25) * 30; i++) update(1 / 30);
   whenVisible(root, start, () => { visible = false; cancelAnimationFrame(raf); });
   draw();
 }
