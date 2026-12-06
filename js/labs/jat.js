@@ -156,185 +156,512 @@ export function mountYamazumi(root) {
 /* =====================================================================
    2. Supermarché kanban : poussé sur prévision ou tiré par kanban
    ===================================================================== */
-const DAY = 480, Q = 5, PROD = 5, TRANSPORT = 3;
-const PHASES = [{ to: 160, r: 0.5, l: "Demande normale" }, { to: 320, r: 0.75, l: "Demande forte" }, { to: 480, r: 0.3, l: "Demande faible" }];
+const DAY = 480, Q = 5, PROD = 5, TRANSPORT = 3, CARD_TRAVEL = 1;
+const PHASES = [
+  { to: 160, r: 0.5, l: "Demande normale", d: "≈ 1 client toutes les 2 min" },
+  { to: 320, r: 0.75, l: "Demande forte", d: "≈ 3 clients toutes les 4 min" },
+  { to: 480, r: 0.3, l: "Demande faible", d: "≈ 1 client toutes les 3 min" },
+];
 const rateAt = (t) => PHASES.find((p) => t < p.to).r;
+const MAX_CARDS = 6;
 
 export function simulateKanban({ mode, cards, seed }) {
   const r = rng(seed);
   const demand = Array.from({ length: DAY }, (_, t) => (r() < rateAt(t) ? 1 : 0));
   let stock = mode === "push" ? 10 : cards * Q;
   let served = 0, lost = 0, consumed = 0, made = 0;
-  const queue = [];       // cartes en attente à la production
-  let job = null;         // { left } : conteneur en fabrication
+  let queue = 0;          // cartes en attente dans la boîte kanban de l'atelier
+  let job = null;         // minutes restantes pour le conteneur en fabrication
   const transit = [];     // conteneurs pleins en route : temps d'arrivée
   const series = [];
   for (let t = 0; t < DAY; t++) {
+    let ev = 0, emptied = false, madeNow = false;
     if (mode === "push") {
-      if (t % 2 === 0) { stock += 1; made += 1; } // prévision : 0,5 pièce / min, quoi qu'il arrive
+      if (t % 2 === 0) { stock += 1; made += 1; madeNow = true; } // prévision : 0,5 pièce / min, quoi qu'il arrive
     } else {
       while (transit.length && transit[0] <= t) { transit.shift(); stock += Q; }
-      if (!job && queue.length) { queue.shift(); job = { left: PROD }; }
-      if (job && --job.left <= 0) { transit.push(t + TRANSPORT); made += Q; job = null; }
+      if (job === null && queue) { queue -= 1; job = PROD; }
+      if (job !== null && --job <= 0) { transit.push(t + TRANSPORT); made += Q; job = null; }
     }
     if (demand[t]) {
       if (stock > 0) {
-        stock -= 1; served += 1; consumed += 1;
-        if (mode === "pull" && consumed % Q === 0) queue.push(t); // conteneur vide : la carte repart
-      } else lost += 1;
+        stock -= 1; served += 1; consumed += 1; ev = 1;
+        if (mode === "pull" && consumed % Q === 0) { queue += 1; emptied = true; } // conteneur vide : la carte repart
+      } else { lost += 1; ev = 2; }
     }
-    series.push({ stock, cards: mode === "pull" ? queue.length + (job ? 1 : 0) + transit.length : 0 });
+    series.push({ stock, queue, job, transit: transit.slice(), ev, emptied, madeNow });
   }
   const avg = series.reduce((a, s) => a + s.stock, 0) / DAY;
   return { series, served, lost, avg, end: stock, max: Math.max(...series.map((s) => s.stock)), made };
 }
 
+// Pour un jeu de clients donné : le plus petit nombre de cartes sans rupture.
+function bestCards(seed) {
+  for (let c = 1; c <= MAX_CARDS; c++) if (simulateKanban({ mode: "pull", cards: c, seed }).lost === 0) return c;
+  return MAX_CARDS;
+}
+
+const SPEEDS = { slow: 3, normal: 8, fast: 24 }; // minutes simulées par seconde
+
 export function mountKanban(root) {
-  let mode = "pull", cards = 3, seed = 7, speed = 1;
-  const runs = { push: null, pull: null };
+  let mode = "pull", cards = 3, seed = 7, speed = "normal";
+  let best = bestCards(seed);
+  let results = {};            // clé "push" ou "pull-3" → résultat
+  let current = null, T = 0, playing = false, anim = null, last = 0, visible = true;
+
   root.innerHTML = `
     <div class="lab-head"><span class="tag">Labo</span><h3>Le supermarché : prévision ou kanban ?</h3></div>
-    <p class="muted">Un rayon (« supermarché ») alimente des clients pendant une journée de 8 h. La demande réelle change : normale, puis forte, puis faible.
-    <strong>En poussé</strong>, l'atelier produit selon la prévision (une pièce toutes les 2 min), quoi qu'il arrive.
-    <strong>En tiré</strong>, chaque conteneur vidé (5 pièces) renvoie sa <strong>carte kanban</strong> à l'atelier, qui ne refabrique que ce qui a été consommé (5 min de fabrication + 3 min de transport).</p>
-    <div class="lab-controls">
-      <div class="seg" role="group" aria-label="Pilotage" data-k="mode">
-        <button data-v="push" aria-pressed="false">Poussé (prévision)</button>
-        <button data-v="pull" aria-pressed="true">Tiré (kanban)</button>
+    <p class="muted">Un rayon (« supermarché ») sert des clients pendant une journée de 8 h. La demande change : <strong>normale, puis forte, puis faible</strong>.
+    Choisis comment l'atelier est piloté, lance la journée, puis compare dans le tableau.</p>
+    <div class="flow-choice" role="radiogroup" aria-label="Pilotage de l'atelier">
+      <div class="flow-opt push" role="radio" tabindex="0" data-mode="push">
+        <span class="fo-ico" aria-hidden="true">➜</span>
+        <span class="fo-body"><strong>Flux poussé</strong><small>L'atelier suit la <b>prévision</b> : 1 pièce toutes les 2 min, quoi qu'il arrive.</small></span>
+        <span class="fo-check" aria-hidden="true">✓</span>
       </div>
-      <div class="seg" role="group" aria-label="Nombre de cartes kanban" data-k="cards">
-        ${[1, 2, 3, 4, 6].map((n) => `<button data-v="${n}" aria-pressed="${n === cards}">${n} carte${n > 1 ? "s" : ""}</button>`).join("")}
+      <div class="flow-opt pull" role="radio" tabindex="0" data-mode="pull">
+        <span class="fo-ico" aria-hidden="true">⟲</span>
+        <span class="fo-body"><strong>Flux tiré (kanban)</strong><small>Chaque conteneur vidé renvoie sa <b>carte</b> : l'atelier refait ces 5 pièces (5 min + 3 min de livraison).</small>
+          <span class="stepper" aria-label="Nombre de cartes kanban">
+            <button type="button" data-c="-1" aria-label="Une carte de moins">−</button>
+            <output data-cards></output>
+            <button type="button" data-c="1" aria-label="Une carte de plus">+</button>
+          </span></span>
+        <span class="fo-check" aria-hidden="true">✓</span>
       </div>
-      <div class="seg" role="group" aria-label="Vitesse" data-k="speed"><button data-v="1" aria-pressed="true">×1</button><button data-v="4" aria-pressed="false">×4</button></div>
     </div>
-    <div class="kanban-board">
-      <div class="kb-col"><span class="eyebrow">Atelier</span><div class="kb-cards" data-prod></div><small class="muted" data-prod-label></small></div>
-      <div class="kb-arrow" aria-hidden="true">⇄</div>
-      <div class="kb-col"><span class="eyebrow">Rayon (stock)</span><div class="kb-shelf" data-shelf></div><small class="muted" data-shelf-label></small></div>
-      <div class="kb-arrow" aria-hidden="true">→</div>
-      <div class="kb-col"><span class="eyebrow">Clients</span><div class="kb-client" data-client>🛒</div><small class="muted" data-phase></small></div>
-    </div>
-    <div class="canvas-box"><canvas aria-label="Évolution du stock pendant la journée"></canvas></div>
     <div class="lab-controls">
       <button class="btn btn-primary" data-run>▶ Lancer la journée</button>
-      <button class="btn btn-ghost" data-seed>↻ Autres clients</button>
-      <div class="legend"><span><i style="background:var(--waste)"></i>Stock en poussé</span><span><i style="background:var(--va)"></i>Stock en tiré</span><span><i style="background:var(--slate)"></i>Ruptures</span></div>
+      <button class="btn btn-ghost btn-sm" data-pause disabled>❚❚ Pause</button>
+      <button class="btn btn-ghost btn-sm" data-end disabled>⏭ Fin de journée</button>
+      <div class="seg" role="group" aria-label="Vitesse" data-speed>
+        <button data-v="slow" aria-pressed="false">Lent</button><button data-v="normal" aria-pressed="true">Normal</button><button data-v="fast" aria-pressed="false">Rapide</button>
+      </div>
     </div>
-    <div class="metrics">
-      <div class="metric"><div class="k">Clients servis</div><div class="v" data-m="served">–</div></div>
-      <div class="metric"><div class="k">Ruptures</div><div class="v" data-m="lost">–</div></div>
-      <div class="metric"><div class="k">Stock moyen</div><div class="v" data-m="avg">–</div></div>
-      <div class="metric"><div class="k">Stock en fin de journée</div><div class="v" data-m="end">–</div></div>
+    <div class="canvas-box"><canvas data-scene aria-label="Animation : atelier, rayon et clients"></canvas></div>
+    <div class="canvas-box" style="margin-top:10px"><canvas data-chart aria-label="Évolution du stock pendant la journée"></canvas></div>
+    <div class="legend kb-legend">
+      <span><i style="background:var(--waste)"></i>Stock en poussé</span><span><i style="background:var(--va)"></i>Stock en tiré</span>
+      <span><i style="background:var(--va-soft);outline:1px solid var(--va)"></i>Zone verte : juste ce qu'il faut pour servir tout le monde</span>
+      <span><i style="background:var(--amber-soft);outline:1px solid var(--amber)"></i>Surstock</span><span><i style="background:var(--waste)"></i>Rupture</span>
     </div>
-    <p class="lab-foot" data-foot>Lance une journée en tiré, puis en poussé (avec les mêmes clients) pour comparer.</p>`;
+    <h4 style="margin:18px 0 6px">Tableau comparatif <small class="muted" style="font-weight:400">(mêmes clients pour toutes les journées)</small></h4>
+    <div class="table-wrap"><table class="data kb-table">
+      <thead><tr><th>Pilotage</th><th>Clients perdus</th><th>Stock moyen</th><th>Stock le soir</th><th>Verdict</th></tr></thead>
+      <tbody data-rows></tbody></table></div>
+    <div class="lab-controls"><button class="btn btn-ghost btn-sm" data-seed>↻ Autres clients (remet le tableau à zéro)</button></div>
+    <p class="lab-foot" data-foot>Commence par le flux poussé, puis essaie le kanban avec 1, 2, 3… cartes. Quel est le bon nombre ?</p>`;
 
-  const canvas = root.querySelector("canvas");
-  const CW = 760, CH = 240;
-  const ctx = setupCanvas(canvas, CW, CH);
-  let anim = null, t = 0, current = null, visible = true;
+  const sc = root.querySelector("[data-scene]");
+  let tall = null, SW = 600, SH = 320, sctx = null;
+  function layout() {
+    const t = root.clientWidth < 560;
+    if (t === tall) return;
+    tall = t; SW = t ? 360 : 600; SH = t ? 512 : 320;
+    sctx = setupCanvas(sc, SW, SH);
+  }
+  layout();
+  const chartCanvas = root.querySelector("[data-chart]"), CW = 760, CH = 200;
+  const ctx = setupCanvas(chartCanvas, CW, CH);
 
-  function drawChart(upto) {
-    const pad = { l: 40, r: 10, t: 24, b: 26 };
-    const w = CW - pad.l - pad.r, h = CH - pad.t - pad.b;
-    const ymax = 40;
+  /* ---------- scène ---------- */
+  const rr = (c, x, y, w, h, r, fill, stroke, lw = 2) => {
+    c.beginPath(); c.roundRect(x, y, w, h, r);
+    if (fill) { c.fillStyle = fill; c.fill(); }
+    if (stroke) { c.strokeStyle = stroke; c.lineWidth = lw; c.stroke(); }
+  };
+  const txt = (c, s, x, y, { size = 12, w = 400, color = cssVar("--heading"), align = "left", font = "Inter" } = {}) => {
+    c.font = `${w} ${size}px ${font}, sans-serif`; c.fillStyle = color; c.textAlign = align; c.fillText(s, x, y);
+  };
+  const arrow = (c, x1, y1, x2, y2, color, lw = 3, head = 9) => {
+    c.strokeStyle = color; c.fillStyle = color; c.lineWidth = lw;
+    c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke();
+    const a = Math.atan2(y2 - y1, x2 - x1);
+    c.beginPath(); c.moveTo(x2 + Math.cos(a) * 2, y2 + Math.sin(a) * 2);
+    c.lineTo(x2 - head * Math.cos(a - 0.5), y2 - head * Math.sin(a - 0.5));
+    c.lineTo(x2 - head * Math.cos(a + 0.5), y2 - head * Math.sin(a + 0.5)); c.closePath(); c.fill();
+  };
+  const kcard = (c, x, y, s = 1) => { rr(c, x, y, 14 * s, 19 * s, 2, cssVar("--amber")); txt(c, "K", x + 7 * s, y + 13.5 * s, { size: 10 * s, w: 700, color: "#2F2A1A", align: "center", font: "JetBrains Mono" }); };
+  const bin = (c, x, y, w, h, fill, tag) => {
+    rr(c, x, y, w, h, 4, cssVar("--surface"), cssVar("--slate"), 1.5);
+    if (fill > 0) { c.save(); c.beginPath(); c.roundRect(x + 2, y + 2, w - 4, h - 4, 3); c.clip(); c.fillStyle = cssVar("--va"); c.fillRect(x + 2, y + h - 2 - (h - 4) * fill, w - 4, (h - 4) * fill); c.restore(); }
+    if (tag) kcard(c, x + w - 9, y - 6, 0.7);
+  };
+
+  function scene() {
+    const c = sctx, m = current ? current.mode : mode, nCards = current ? current.cards : cards;
+    const s = current ? current.series[Math.min(DAY - 1, Math.floor(T))] : { stock: m === "push" ? 10 : nCards * Q, queue: 0, job: null, transit: [], ev: 0 };
+    const minute = current ? Math.min(DAY, T) : 0;
+    const push = m === "push", theme = push ? cssVar("--waste") : cssVar("--va"), soft = push ? cssVar("--waste-soft") : cssVar("--va-soft");
+    c.clearRect(0, 0, SW, SH);
+    // Bandeau
+    rr(c, 6, 6, SW - 12, 30, 8, soft, theme, 1.5);
+    txt(c, push ? "FLUX POUSSÉ" : "FLUX TIRÉ", 16, 26, { size: 13, w: 800, color: theme });
+    txt(c, push ? "l'atelier produit selon la prévision, sans regarder le rayon" : `l'atelier ne refait que ce qui a été vendu · ${nCards} carte${nCards > 1 ? "s" : ""} kanban`, 116, 26, { size: 12, color: cssVar("--heading") });
+    // Horloge et demande
+    const ph = PHASES.find((p) => Math.min(minute, DAY - 1) < p.to);
+    txt(c, `⏱ ${Math.floor(minute / 60)} h ${String(Math.floor(minute % 60)).padStart(2, "0")}`, 12, 58, { size: 13, w: 600, font: "JetBrains Mono" });
+    txt(c, `${ph.l} : ${ph.d}`, SW - 10, 58, { size: 12, w: 600, align: "right", color: ph.r > 0.6 ? cssVar("--waste") : cssVar("--text-2") });
+
+    // ----- Atelier
+    rr(c, 10, 96, 150, 204, 10, cssVar("--surface"), theme, 2.5);
+    txt(c, "ATELIER", 85, 116, { size: 12, w: 700, align: "center" });
+    let running = true;
+    if (push) {
+      rr(c, 22, 126, 126, 34, 6, cssVar("--surface-2"));
+      txt(c, "Prévision :", 85, 140, { size: 11, align: "center", color: cssVar("--text-2") });
+      txt(c, "1 pièce / 2 min", 85, 154, { size: 11, w: 700, align: "center" });
+    } else {
+      const moving = current ? current.series.slice(Math.max(0, Math.floor(T) - CARD_TRAVEL + 1), Math.floor(T) + 1).filter((x) => x.emptied).length : 0;
+      const inBox = Math.max(0, s.queue - (T % 1 < 1 ? moving : 0));
+      rr(c, 22, 126, 126, 34, 6, cssVar("--surface-2"));
+      txt(c, "boîte kanban", 28, 138, { size: 10, color: cssVar("--text-2") });
+      for (let k = 0; k < inBox; k++) kcard(c, 28 + k * 18, 140, 0.85);
+      if (!inBox) txt(c, "vide", 120, 154, { size: 10, color: cssVar("--text-2"), align: "center" });
+      running = s.job !== null;
+    }
+    // Machine
+    rr(c, 30, 172, 118, 70, 8, running ? cssVar("--surface-2") : cssVar("--surface"), cssVar("--slate"), 2);
+    const gear = (cx, cy, r) => { c.save(); c.translate(cx, cy); c.rotate(running ? T * 1.6 : 0); c.strokeStyle = cssVar("--slate"); c.lineWidth = 4; c.setLineDash([5, 4]); c.beginPath(); c.arc(0, 0, r, 0, 7); c.stroke(); c.restore(); c.setLineDash([]); };
+    gear(56, 196, 12);
+    if (push) {
+      txt(c, "produit", 110, 194, { size: 11, align: "center" }); txt(c, "sans arrêt", 110, 208, { size: 11, w: 700, align: "center", color: cssVar("--waste") });
+    } else if (running) {
+      const done = PROD - s.job + (T % 1);
+      bin(c, 88, 182, 34, 40, Math.min(1, done / PROD), true);
+    } else {
+      txt(c, "à l'arrêt", 110, 196, { size: 11, w: 700, align: "center", color: cssVar("--text-2") });
+      txt(c, "(pas de carte)", 110, 210, { size: 10, align: "center", color: cssVar("--text-2") });
+    }
+    txt(c, push ? "fabrique sur prévision" : running ? "fabrique 1 conteneur" : "attend une carte", 85, 260, { size: 11, align: "center", color: cssVar("--text-2") });
+    if (!push) { c.fillStyle = cssVar("--border"); c.fillRect(30, 272, 110, 8); if (running) { c.fillStyle = cssVar("--va"); c.fillRect(30, 272, 110 * Math.min(1, (PROD - s.job + T % 1) / PROD), 8); } }
+
+    // ----- Liaison atelier → rayon (en bas)
+    const L0 = 162, L1 = 298, LY = 262;
+    c.fillStyle = cssVar("--border"); c.fillRect(L0, LY + 20, L1 - L0, 5);
+    if (push) {
+      arrow(c, L0 + 6, LY - 26, L1 - 8, LY - 26, cssVar("--waste"), 5, 13);
+      txt(c, "POUSSE", (L0 + L1) / 2, LY - 36, { size: 12, w: 800, align: "center", color: cssVar("--waste") });
+      if (current) for (let mm = Math.floor(T); mm > T - 2 && mm >= 0; mm--) {
+        if (!current.series[mm]?.madeNow) continue;
+        const p = (T - mm) / 2, x = L0 + 6 + p * (L1 - L0 - 20);
+        rr(c, x, LY + 6, 12, 12, 2, cssVar("--va"));
+      }
+    } else {
+      txt(c, `livraison (${TRANSPORT} min)`, (L0 + L1) / 2, LY + 40, { size: 10, align: "center", color: cssVar("--text-2") });
+      (s.transit || []).forEach((arr) => {
+        const p = Math.max(0, Math.min(1, 1 - (arr - T) / TRANSPORT)), x = L0 + 4 + p * (L1 - L0 - 38);
+        bin(c, x, LY - 18 + 6, 28, 32, 1, true);
+      });
+    }
+    // ----- Retour d'information (en haut)
+    const RY = 82;
+    if (push) {
+      c.setLineDash([4, 5]); c.strokeStyle = cssVar("--text-2"); c.lineWidth = 1.5;
+      c.beginPath(); c.moveTo(300, RY); c.lineTo(160, RY); c.stroke(); c.setLineDash([]);
+      txt(c, "✗", 230, RY + 5, { size: 16, w: 700, align: "center", color: cssVar("--waste") });
+      txt(c, "aucune information ne remonte du rayon", 230, RY - 8, { size: 10, align: "center", color: cssVar("--text-2") });
+    } else {
+      c.setLineDash([7, 5]); arrow(c, 384, RY, 166, RY, cssVar("--va"), 3, 10); c.setLineDash([]);
+      txt(c, "la carte remonte : elle TIRE la production", 275, RY - 8, { size: 10.5, w: 700, align: "center", color: cssVar("--va") });
+      if (current) for (let mm = Math.floor(T); mm > T - CARD_TRAVEL && mm >= 0; mm--) {
+        if (!current.series[mm]?.emptied) continue;
+        const p = (T - mm) / CARD_TRAVEL, x = 376 - p * 200;
+        kcard(c, x, RY - 9, 0.95);
+      }
+      c.strokeStyle = cssVar("--va"); c.lineWidth = 3; c.setLineDash([7, 5]);
+      c.beginPath(); c.moveTo(384, 96); c.lineTo(384, RY); c.stroke(); c.setLineDash([]);
+    }
+
+    // ----- Rayon
+    rr(c, 300, 96, 170, 204, 10, cssVar("--surface"), cssVar("--slate"), 2);
+    txt(c, "RAYON (supermarché)", 385, 116, { size: 12, w: 700, align: "center" });
+    const full = Math.floor(s.stock / Q), part = s.stock % Q, slots = 8;
+    for (let k = 0; k < slots; k++) {
+      const col = k % 4, row = Math.floor(k / 4), x = 309 + col * 40, y = 134 + row * 54;
+      const f = k < full ? 1 : k === full ? part / Q : 0;
+      if (f > 0) bin(c, x, y, 32, 42, f, !push);
+      else { c.setLineDash([3, 3]); rr(c, x, y, 32, 42, 4, null, cssVar("--border"), 1.2); c.setLineDash([]); }
+    }
+    const zone = s.stock === 0 ? "rupture" : s.stock <= best * Q ? "ok" : "over";
+    const zColor = zone === "rupture" ? cssVar("--waste") : zone === "ok" ? cssVar("--va") : cssVar("--amber");
+    if (s.stock > slots * Q) txt(c, `+${s.stock - slots * Q} pièces au sol !`, 385, 252, { size: 11, w: 700, align: "center", color: cssVar("--waste") });
+    if (s.stock === 0) txt(c, "RAYON VIDE", 385, 252, { size: 12, w: 800, align: "center", color: cssVar("--waste") });
+    txt(c, `${s.stock} pièce${s.stock > 1 ? "s" : ""}`, 385, 274, { size: 14, w: 700, align: "center", font: "JetBrains Mono", color: zColor });
+    txt(c, zone === "rupture" ? "rupture" : zone === "ok" ? "juste ce qu'il faut" : "surstock", 385, 291, { size: 11, w: 600, align: "center", color: zColor });
+
+    // ----- Jauge de stock
+    const GX = 476, GY = 100, GH = 196, GMAX = 40, py = (v) => GY + GH - (Math.min(v, GMAX) / GMAX) * GH;
+    rr(c, GX, GY, 16, GH, 8, cssVar("--surface-2"));
+    c.save(); c.beginPath(); c.roundRect(GX, GY, 16, GH, 8); c.clip();
+    c.fillStyle = cssVar("--amber-soft"); c.fillRect(GX, GY, 16, py(best * Q) - GY);
+    c.fillStyle = cssVar("--va-soft"); c.fillRect(GX, py(best * Q), 16, py(0) - py(best * Q));
+    c.fillStyle = zColor; c.fillRect(GX + 4, py(s.stock), 8, GY + GH - py(s.stock));
+    c.restore();
+    c.strokeStyle = cssVar("--va"); c.lineWidth = 2; c.beginPath(); c.moveTo(GX - 3, py(best * Q)); c.lineTo(GX + 19, py(best * Q)); c.stroke();
+
+    // ----- Clients
+    txt(c, "CLIENTS", 548, 116, { size: 12, w: 700, align: "center" });
+    let evAge = 9, evType = 0;
+    if (current) for (let mm = Math.floor(T); mm >= Math.max(0, Math.floor(T) - 2); mm--) if (current.series[mm]?.ev) { evType = current.series[mm].ev; evAge = T - mm; break; }
+    const a = evType ? Math.max(0.25, 1 - evAge / 2.5) : 0.25;
+    const pc = evType === 2 ? cssVar("--waste") : evType === 1 ? cssVar("--va") : cssVar("--text-2");
+    c.globalAlpha = a; c.fillStyle = pc;
+    c.beginPath(); c.arc(548, 146, 12, 0, 7); c.fill();
+    c.beginPath(); c.roundRect(530, 162, 36, 40, [14, 14, 4, 4]); c.fill();
+    c.globalAlpha = 1;
+    if (evType && evAge < 2.5) txt(c, evType === 1 ? "✓ servi" : "✗ rupture !", 548, 224, { size: 12, w: 700, align: "center", color: pc });
+    const upto = current ? current.series.slice(0, Math.floor(T) + 1) : [];
+    const nS = upto.filter((x) => x.ev === 1).length, nL = upto.filter((x) => x.ev === 2).length;
+    txt(c, `✓ ${nS} servis`, 548, 262, { size: 12, w: 600, align: "center", color: cssVar("--va") });
+    txt(c, `✗ ${nL} perdus`, 548, 284, { size: 12, w: 600, align: "center", color: nL ? cssVar("--waste") : cssVar("--text-2") });
+  }
+
+  // Mise en page verticale pour les écrans étroits (texte lisible sur téléphone).
+  function sceneTall() {
+    const c = sctx, m = current ? current.mode : mode, nCards = current ? current.cards : cards;
+    const s = current ? current.series[Math.min(DAY - 1, Math.floor(T))] : { stock: m === "push" ? 10 : nCards * Q, queue: 0, job: null, transit: [], ev: 0 };
+    const minute = current ? Math.min(DAY, T) : 0;
+    const push = m === "push", theme = push ? cssVar("--waste") : cssVar("--va"), soft = push ? cssVar("--waste-soft") : cssVar("--va-soft");
+    const W = SW;
+    c.clearRect(0, 0, W, SH);
+    rr(c, 6, 6, W - 12, 46, 8, soft, theme, 1.5);
+    txt(c, push ? "FLUX POUSSÉ" : "FLUX TIRÉ", 16, 25, { size: 13, w: 800, color: theme });
+    txt(c, push ? "l'atelier suit la prévision, sans regarder le rayon" : `l'atelier refait ce qui a été vendu · ${nCards} carte${nCards > 1 ? "s" : ""}`, 16, 43, { size: 11.5 });
+    const ph = PHASES.find((p) => Math.min(minute, DAY - 1) < p.to);
+    txt(c, `⏱ ${Math.floor(minute / 60)} h ${String(Math.floor(minute % 60)).padStart(2, "0")}`, 12, 74, { size: 13, w: 600, font: "JetBrains Mono" });
+    txt(c, `${ph.l} : ${ph.d.replace("toutes les", "/")}`, W - 10, 74, { size: 11, w: 600, align: "right", color: ph.r > 0.6 ? cssVar("--waste") : cssVar("--text-2") });
+
+    // Atelier
+    rr(c, 10, 88, 262, 122, 10, cssVar("--surface"), theme, 2.5);
+    txt(c, "ATELIER", 22, 108, { size: 12, w: 700 });
+    let running = true;
+    rr(c, 20, 116, 104, 44, 6, cssVar("--surface-2"));
+    if (push) {
+      txt(c, "Prévision :", 72, 134, { size: 11, align: "center", color: cssVar("--text-2") });
+      txt(c, "1 pièce / 2 min", 72, 150, { size: 11, w: 700, align: "center" });
+    } else {
+      const moving = current ? current.series.slice(Math.max(0, Math.floor(T) - CARD_TRAVEL + 1), Math.floor(T) + 1).filter((x) => x.emptied).length : 0;
+      const inBox = Math.max(0, s.queue - moving);
+      txt(c, "boîte kanban", 26, 128, { size: 10, color: cssVar("--text-2") });
+      for (let k = 0; k < inBox; k++) kcard(c, 26 + k * 16, 133, 0.8);
+      if (!inBox) txt(c, "vide", 72, 152, { size: 10, color: cssVar("--text-2"), align: "center" });
+      running = s.job !== null;
+    }
+    rr(c, 134, 100, 128, 64, 8, running ? cssVar("--surface-2") : cssVar("--surface"), cssVar("--slate"), 2);
+    c.save(); c.translate(156, 132); c.rotate(running ? T * 1.6 : 0); c.strokeStyle = cssVar("--slate"); c.lineWidth = 4; c.setLineDash([5, 4]);
+    c.beginPath(); c.arc(0, 0, 12, 0, 7); c.stroke(); c.restore(); c.setLineDash([]);
+    if (push) { txt(c, "produit", 214, 128, { size: 11, align: "center" }); txt(c, "sans arrêt", 214, 143, { size: 11, w: 700, align: "center", color: cssVar("--waste") }); }
+    else if (running) bin(c, 198, 110, 32, 42, Math.min(1, (PROD - s.job + T % 1) / PROD), true);
+    else { txt(c, "à l'arrêt", 214, 128, { size: 11, w: 700, align: "center", color: cssVar("--text-2") }); txt(c, "(pas de carte)", 214, 143, { size: 10, align: "center", color: cssVar("--text-2") }); }
+    if (!push) { c.fillStyle = cssVar("--border"); c.fillRect(20, 172, 242, 6); if (running) { c.fillStyle = cssVar("--va"); c.fillRect(20, 172, 242 * Math.min(1, (PROD - s.job + T % 1) / PROD), 6); } }
+    txt(c, push ? "fabrique sur prévision" : running ? "fabrique 1 conteneur (5 min)" : "attend une carte", 141, 198, { size: 11, align: "center", color: cssVar("--text-2") });
+
+    // Liaison vers le rayon (verticale)
+    const V0 = 212, V1 = 276;
+    c.fillStyle = cssVar("--border"); c.fillRect(96, V0, 4, V1 - V0);
+    if (push) {
+      arrow(c, 130, V0 + 4, 130, V1 - 6, cssVar("--waste"), 5, 12);
+      txt(c, "POUSSE", 144, 250, { size: 12, w: 800, color: cssVar("--waste") });
+      if (current) for (let mm = Math.floor(T); mm > T - 2 && mm >= 0; mm--) {
+        if (!current.series[mm]?.madeNow) continue;
+        rr(c, 92, V0 + 2 + ((T - mm) / 2) * (V1 - V0 - 16), 12, 12, 2, cssVar("--va"));
+      }
+    } else {
+      txt(c, `livraison (${TRANSPORT} min)`, 120, 250, { size: 10, color: cssVar("--text-2") });
+      (s.transit || []).forEach((arr) => {
+        const p = Math.max(0, Math.min(1, 1 - (arr - T) / TRANSPORT));
+        bin(c, 84, V0 + 2 + p * (V1 - V0 - 34), 26, 30, 1, true);
+      });
+    }
+    // Retour d'information (colonne de droite)
+    if (push) {
+      c.setLineDash([4, 5]); c.strokeStyle = cssVar("--text-2"); c.lineWidth = 1.5;
+      c.beginPath(); c.moveTo(290, 276); c.lineTo(290, 150); c.lineTo(274, 150); c.stroke(); c.setLineDash([]);
+      txt(c, "✗", 290, 218, { size: 16, w: 700, align: "center", color: cssVar("--waste") });
+      ["aucune", "info ne", "remonte", "du rayon"].forEach((l, k) => txt(c, l, 330, 170 + k * 14, { size: 10, align: "center", color: cssVar("--text-2") }));
+    } else {
+      c.setLineDash([7, 5]); c.strokeStyle = cssVar("--va"); c.lineWidth = 3;
+      c.beginPath(); c.moveTo(290, 276); c.lineTo(290, 150); c.stroke();
+      arrow(c, 290, 150, 276, 150, cssVar("--va"), 3, 10); c.setLineDash([]);
+      ["la carte", "remonte :", "elle TIRE", "la prod."].forEach((l, k) => txt(c, l, 330, 170 + k * 14, { size: 10, w: 700, align: "center", color: cssVar("--va") }));
+      if (current) for (let mm = Math.floor(T); mm > T - CARD_TRAVEL && mm >= 0; mm--) {
+        if (!current.series[mm]?.emptied) continue;
+        kcard(c, 283, 262 - ((T - mm) / CARD_TRAVEL) * 110, 0.95);
+      }
+    }
+
+    // Rayon
+    rr(c, 10, 280, 306, 146, 10, cssVar("--surface"), cssVar("--slate"), 2);
+    txt(c, "RAYON (supermarché)", 22, 299, { size: 12, w: 700 });
+    const full = Math.floor(s.stock / Q), part = s.stock % Q;
+    for (let k = 0; k < 8; k++) {
+      const x = 22 + (k % 4) * 38, y = 310 + Math.floor(k / 4) * 54, f = k < full ? 1 : k === full ? part / Q : 0;
+      if (f > 0) bin(c, x, y, 30, 42, f, !push);
+      else { c.setLineDash([3, 3]); rr(c, x, y, 30, 42, 4, null, cssVar("--border"), 1.2); c.setLineDash([]); }
+    }
+    const zone = s.stock === 0 ? "rupture" : s.stock <= best * Q ? "ok" : "over";
+    const zColor = zone === "rupture" ? cssVar("--waste") : zone === "ok" ? cssVar("--va") : cssVar("--amber");
+    txt(c, `${s.stock} pièce${s.stock > 1 ? "s" : ""}`, 240, 350, { size: 16, w: 700, align: "center", font: "JetBrains Mono", color: zColor });
+    txt(c, zone === "rupture" ? "rupture" : zone === "ok" ? "juste ce qu'il faut" : "surstock", 240, 370, { size: 11, w: 600, align: "center", color: zColor });
+    if (s.stock > 40) txt(c, `+${s.stock - 40} au sol !`, 240, 396, { size: 11, w: 700, align: "center", color: cssVar("--waste") });
+    if (s.stock === 0) txt(c, "RAYON VIDE", 240, 396, { size: 12, w: 800, align: "center", color: cssVar("--waste") });
+    // Jauge
+    const GX = 326, GY = 284, GH = 140, py = (v) => GY + GH - (Math.min(v, 40) / 40) * GH;
+    c.save(); c.beginPath(); c.roundRect(GX, GY, 16, GH, 8); c.clip();
+    c.fillStyle = cssVar("--amber-soft"); c.fillRect(GX, GY, 16, py(best * Q) - GY);
+    c.fillStyle = cssVar("--va-soft"); c.fillRect(GX, py(best * Q), 16, py(0) - py(best * Q));
+    c.fillStyle = zColor; c.fillRect(GX + 4, py(s.stock), 8, GY + GH - py(s.stock)); c.restore();
+    c.strokeStyle = cssVar("--va"); c.lineWidth = 2; c.beginPath(); c.moveTo(GX - 3, py(best * Q)); c.lineTo(GX + 19, py(best * Q)); c.stroke();
+
+    // Clients
+    rr(c, 10, 436, W - 20, 70, 10, cssVar("--surface"), cssVar("--border"), 1.5);
+    txt(c, "CLIENTS", 22, 456, { size: 12, w: 700 });
+    let evAge = 9, evType = 0;
+    if (current) for (let mm = Math.floor(T); mm >= Math.max(0, Math.floor(T) - 2); mm--) if (current.series[mm]?.ev) { evType = current.series[mm].ev; evAge = T - mm; break; }
+    const pc = evType === 2 ? cssVar("--waste") : evType === 1 ? cssVar("--va") : cssVar("--text-2");
+    c.globalAlpha = evType ? Math.max(0.25, 1 - evAge / 2.5) : 0.25; c.fillStyle = pc;
+    c.beginPath(); c.arc(42, 472, 8, 0, 7); c.fill(); c.beginPath(); c.roundRect(30, 483, 24, 18, [10, 10, 3, 3]); c.fill(); c.globalAlpha = 1;
+    if (evType && evAge < 2.5) txt(c, evType === 1 ? "✓ servi" : "✗ rupture !", 64, 492, { size: 12, w: 700, color: pc });
+    const upto = current ? current.series.slice(0, Math.floor(T) + 1) : [];
+    const nS = upto.filter((x) => x.ev === 1).length, nL = upto.filter((x) => x.ev === 2).length;
+    txt(c, `✓ ${nS} servis`, W - 20, 466, { size: 12, w: 600, align: "right", color: cssVar("--va") });
+    txt(c, `✗ ${nL} perdus`, W - 20, 492, { size: 12, w: 600, align: "right", color: nL ? cssVar("--waste") : cssVar("--text-2") });
+  }
+
+  /* ---------- graphique ---------- */
+  function chart() {
+    const pad = { l: 40, r: 12, t: 22, b: 24 }, w = CW - pad.l - pad.r, h = CH - pad.t - pad.b, ymax = 40;
+    const X = (i) => pad.l + (i / DAY) * w, Y = (v) => pad.t + h - (Math.min(v, ymax) / ymax) * h;
     ctx.clearRect(0, 0, CW, CH);
+    ctx.fillStyle = cssVar("--amber-soft"); ctx.fillRect(pad.l, pad.t, w, Y(best * Q) - pad.t);
+    ctx.fillStyle = cssVar("--va-soft"); ctx.fillRect(pad.l, Y(best * Q), w, Y(0) - Y(best * Q));
     ctx.font = "11px Inter, sans-serif";
     let x0 = 0;
     PHASES.forEach((p, i) => {
-      const xa = pad.l + (x0 / DAY) * w, xb = pad.l + (p.to / DAY) * w;
-      ctx.fillStyle = i === 1 ? "rgba(242,107,79,.08)" : i === 2 ? "rgba(148,163,184,.12)" : "rgba(26,188,156,.06)";
-      ctx.fillRect(xa, pad.t, xb - xa, h);
-      ctx.fillStyle = cssVar("--text-2");
-      ctx.fillText(p.l, xa + 6, pad.t - 8);
+      if (i) { ctx.strokeStyle = cssVar("--text-2"); ctx.setLineDash([3, 4]); ctx.beginPath(); ctx.moveTo(X(x0), pad.t); ctx.lineTo(X(x0), pad.t + h); ctx.stroke(); ctx.setLineDash([]); }
+      ctx.fillStyle = cssVar("--text-2"); ctx.textAlign = "left"; ctx.fillText(p.l, X(x0) + 6, pad.t - 7);
       x0 = p.to;
     });
     ctx.strokeStyle = cssVar("--border"); ctx.lineWidth = 1;
     for (let v = 0; v <= ymax; v += 10) {
-      const y = pad.t + h - (v / ymax) * h;
-      ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + w, y); ctx.stroke();
-      ctx.fillStyle = cssVar("--text-2"); ctx.fillText(String(v), 12, y + 4);
+      ctx.beginPath(); ctx.moveTo(pad.l, Y(v)); ctx.lineTo(pad.l + w, Y(v)); ctx.stroke();
+      ctx.fillStyle = cssVar("--text-2"); ctx.textAlign = "right"; ctx.fillText(String(v), pad.l - 6, Y(v) + 4);
     }
-    for (let hh = 0; hh <= 8; hh += 2) ctx.fillText(`${hh} h`, pad.l + (hh * 60 / DAY) * w - 8, CH - 8);
-    const line = (run, color, n) => {
-      if (!run) return;
-      ctx.strokeStyle = color; ctx.lineWidth = 2.5; ctx.beginPath();
-      run.series.slice(0, n).forEach((s, i) => {
-        const x = pad.l + (i / DAY) * w, y = pad.t + h - (Math.min(s.stock, ymax) / ymax) * h;
-        i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
-      });
+    ctx.textAlign = "center";
+    for (let hh = 0; hh <= 8; hh += 2) ctx.fillText(`${hh} h`, X(hh * 60), CH - 6);
+    const line = (run, n, alpha) => {
+      const col = run.mode === "push" ? cssVar("--waste") : cssVar("--va");
+      ctx.globalAlpha = alpha; ctx.strokeStyle = col; ctx.lineWidth = 2.5; ctx.beginPath();
+      run.series.slice(0, n).forEach((s, i) => (i ? ctx.lineTo(X(i), Y(s.stock)) : ctx.moveTo(X(i), Y(s.stock))));
       ctx.stroke();
-      // ruptures : petits traits sur l'axe
-      ctx.fillStyle = cssVar("--slate");
-      run.series.slice(0, n).forEach((s, i) => { if (s.stock === 0) ctx.fillRect(pad.l + (i / DAY) * w, pad.t + h - 3, 2, 6); });
+      ctx.fillStyle = cssVar("--waste");
+      run.series.slice(0, n).forEach((s, i) => { if (s.ev === 2) ctx.fillRect(X(i) - 1, pad.t + h - 7, 2.5, 7); });
+      ctx.globalAlpha = 1;
     };
-    const other = current === runs.push ? runs.pull : runs.push;
-    ctx.globalAlpha = 0.35; line(other, other === runs.push ? cssVar("--waste") : cssVar("--va"), DAY); ctx.globalAlpha = 1;
-    if (current) line(current, current === runs.push ? cssVar("--waste") : cssVar("--va"), upto);
-  }
-
-  function drawBoard(i) {
-    const run = current, m = run === runs.push ? "push" : "pull";
-    const s = run ? run.series[Math.max(0, i - 1)] : { stock: mode === "push" ? 10 : cards * Q, cards: 0 };
-    const full = Math.floor(s.stock / Q), part = s.stock % Q;
-    const bins = [];
-    for (let k = 0; k < full; k++) bins.push(100);
-    if (part) bins.push((part / Q) * 100);
-    root.querySelector("[data-shelf]").innerHTML = bins.slice(0, 10).map((p) => `<span class="bin"><i style="height:${p}%"></i></span>`).join("")
-      + (bins.length > 10 ? `<span class="muted mono">+${bins.length - 10}</span>` : "") || `<span class="ko-cell">vide !</span>`;
-    root.querySelector("[data-shelf-label]").textContent = `${s.stock} pièce${s.stock > 1 ? "s" : ""}`;
-    root.querySelector("[data-prod]").innerHTML = m === "pull"
-      ? Array.from({ length: s.cards }, () => `<span class="kcard">K</span>`).join("") || `<span class="muted">aucune carte : l'atelier ne produit pas</span>`
-      : `<span class="muted">produit 1 pièce / 2 min</span>`;
-    root.querySelector("[data-prod-label]").textContent = m === "pull" ? `${s.cards} carte(s) en cours de réapprovisionnement` : "selon la prévision";
-    const ph = PHASES.find((p) => Math.min(i, DAY - 1) < p.to);
-    root.querySelector("[data-phase]").textContent = `${ph.l} · ${Math.floor(i / 60)} h ${String(i % 60).padStart(2, "0")}`;
-  }
-
-  function metrics(run) {
-    const set = (k, v) => (root.querySelector(`[data-m="${k}"]`).innerHTML = v);
-    if (!run) return ["served", "lost", "avg", "end"].forEach((k) => set(k, "–"));
-    set("served", run.served); set("lost", `<span class="${run.lost ? "ko-cell" : "ok-cell"}">${run.lost}</span>`);
-    set("avg", `${fmt(run.avg, 1)} <small>pièces</small>`); set("end", `${run.end} <small>pièces</small>`);
-  }
-
-  function foot() {
-    const f = root.querySelector("[data-foot]");
-    if (runs.push && runs.pull) {
-      f.innerHTML = `Avec les mêmes clients : <strong>poussé</strong> ${runs.push.lost} rupture(s), stock moyen ${fmt(runs.push.avg, 1)} ;
-        <strong>tiré (${runs.pull.cards} carte${runs.pull.cards > 1 ? "s" : ""})</strong> ${runs.pull.lost} rupture(s), stock moyen ${fmt(runs.pull.avg, 1)}.
-        La prévision se trompe dans les deux sens : ruptures quand la demande monte, <strong>surproduction</strong> quand elle baisse.
-        Le kanban suit la consommation réelle. Trop peu de cartes : ruptures ; trop de cartes : du stock inutile.`;
+    Object.values(results).forEach((r) => { if (r !== current) line(r, DAY, 0.22); });
+    if (current) {
+      line(current, Math.floor(T) + 1, 1);
+      const i = Math.min(DAY - 1, Math.floor(T));
+      ctx.strokeStyle = cssVar("--heading"); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(X(i), pad.t); ctx.lineTo(X(i), pad.t + h); ctx.stroke();
     }
   }
 
-  function run() {
+  /* ---------- tableau comparatif ---------- */
+  const keyOf = (m, c) => (m === "push" ? "push" : `pull-${c}`);
+  function table() {
+    const rows = [["push", "Poussé (prévision)"], ...Array.from({ length: MAX_CARDS }, (_, k) => [`pull-${k + 1}`, `Tiré · ${k + 1} carte${k ? "s" : ""}`])];
+    const curKey = current ? keyOf(current.mode, current.cards) : keyOf(mode, cards);
+    const bar = (v, max, color) => `<span class="kb-bar"><i style="width:${Math.min(100, (v / max) * 100)}%;background:${color}"></i></span>`;
+    root.querySelector("[data-rows]").innerHTML = rows.map(([k, label]) => {
+      const r = results[k], c = k === "push" ? 0 : +k.split("-")[1];
+      const sel = k === curKey ? ' class="kb-cur"' : "";
+      if (!r || r.partial) return `<tr${sel}><td>${label}</td><td colspan="4" class="muted">${r ? "journée en cours…" : "à tester"}</td></tr>`;
+      let v;
+      if (k === "push") v = `<span class="chip waste">Ruptures puis surproduction</span>`;
+      else if (r.lost) v = `<span class="chip waste">Ruptures</span>`;
+      else if (c > best) v = `<span class="chip amber">Stock inutile</span>`;
+      else v = `<span class="chip va">✓ Juste nécessaire</span>`;
+      const lostC = r.lost ? "var(--waste)" : "var(--va)";
+      const avgC = r.avg <= best * Q ? "var(--va)" : "var(--amber)";
+      return `<tr${sel}><td>${label}</td>
+        <td><span class="mono" style="color:${lostC};font-weight:700">${r.lost}</span>${bar(r.lost, 120, lostC)}</td>
+        <td><span class="mono">${fmt(r.avg, 1)}</span>${bar(r.avg, 40, avgC)}</td>
+        <td><span class="mono">${r.end}</span></td><td>${v}</td></tr>`;
+    }).join("");
+    const f = root.querySelector("[data-foot]");
+    const bestR = results[`pull-${best}`];
+    if (results.push && !results.push.partial && bestR && !bestR.partial) {
+      f.innerHTML = `<strong>Avec ces clients, ${best} cartes suffisent</strong> : aucune rupture, stock moyen ${fmt(bestR.avg, 1)} pièces.
+        En poussé, la prévision se trompe dans les deux sens : <strong>${results.push.lost} clients perdus</strong> pendant la demande forte, puis
+        <strong>${results.push.end} pièces en trop</strong> le soir (surproduction). Moins de cartes : ruptures ; plus de cartes : du stock qui ne sert à rien.`;
+    } else if (results.push && !results.push.partial && !Object.keys(results).some((k) => k.startsWith("pull"))) {
+      f.innerHTML = `En poussé, le rayon se vide quand la demande monte, puis déborde quand elle baisse. Essaie maintenant le <strong>flux tiré</strong>.`;
+    } else if (Object.keys(results).some((k) => k.startsWith("pull"))) {
+      f.innerHTML = `Cherche le <strong>plus petit nombre de cartes sans aucun client perdu</strong> : c'est le stock juste nécessaire (zone verte).`;
+    }
+  }
+
+  /* ---------- pilotage ---------- */
+  function syncChoice() {
+    root.querySelectorAll(".flow-opt").forEach((o) => { const on = o.dataset.mode === mode; o.classList.toggle("on", on); o.setAttribute("aria-checked", on); });
+    root.querySelector("[data-cards]").textContent = `${cards} carte${cards > 1 ? "s" : ""}`;
+    root.querySelector('[data-c="-1"]').disabled = cards <= 1;
+    root.querySelector('[data-c="1"]').disabled = cards >= MAX_CARDS;
+  }
+  function setButtons() {
+    root.querySelector("[data-pause]").disabled = !current || T >= DAY;
+    root.querySelector("[data-end]").disabled = !current || T >= DAY;
+    root.querySelector("[data-pause]").textContent = playing ? "❚❚ Pause" : "▶ Reprendre";
+    root.querySelector("[data-run]").textContent = current && T < DAY ? "↺ Recommencer la journée" : "▶ Lancer la journée";
+  }
+  function render() { layout(); tall ? sceneTall() : scene(); chart(); }
+  function finish() {
+    T = DAY; playing = false; cancelAnimationFrame(anim);
+    current.partial = false; render(); table(); setButtons();
+  }
+  function frame(ts) {
+    if (!playing) return;
+    const dt = Math.max(0, Math.min(0.1, (ts - last) / 1000)); last = Math.max(last, ts);
+    if (visible) T = Math.min(DAY, T + dt * SPEEDS[speed]);
+    render();
+    if (T >= DAY) return finish();
+    anim = requestAnimationFrame(frame);
+  }
+  function play() { playing = true; last = performance.now(); anim = requestAnimationFrame(frame); setButtons(); }
+  function start() {
     cancelAnimationFrame(anim);
     current = simulateKanban({ mode, cards, seed });
-    current.cards = cards;
-    runs[mode] = current;
-    metrics(null);
-    t = 0;
-    const step = () => {
-      if (!visible) { anim = requestAnimationFrame(step); return; }
-      t = Math.min(DAY, t + (reducedMotion() ? DAY : 2 * speed));
-      drawChart(t); drawBoard(t);
-      if (t < DAY) anim = requestAnimationFrame(step);
-      else { metrics(current); foot(); }
-    };
-    step();
+    current.mode = mode; current.cards = cards; current.partial = true;
+    results[keyOf(mode, cards)] = current;
+    T = 0; table();
+    if (reducedMotion()) return finish();
+    play();
+  }
+  function choose(newMode, newCards = cards) {
+    if (current && T < DAY) { cancelAnimationFrame(anim); playing = false; if (current.partial) delete results[keyOf(current.mode, current.cards)]; }
+    mode = newMode; cards = newCards; current = null; T = 0;
+    syncChoice(); render(); table(); setButtons();
   }
 
-  root.querySelector("[data-run]").addEventListener("click", run);
-  root.querySelector("[data-seed]").addEventListener("click", () => { seed = Math.floor(Math.random() * 1e6); runs.push = runs.pull = null; current = null; drawChart(0); drawBoard(0); metrics(null); });
-  root.querySelectorAll("[data-k] button").forEach((b) => b.addEventListener("click", () => {
-    const k = b.parentElement.dataset.k;
-    b.parentElement.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x === b));
-    if (k === "mode") mode = b.dataset.v;
-    if (k === "cards") { cards = +b.dataset.v; if (mode !== "pull") { mode = "pull"; root.querySelectorAll('[data-k="mode"] button').forEach((x) => x.setAttribute("aria-pressed", x.dataset.v === "pull")); } }
-    if (k === "speed") speed = +b.dataset.v;
+  root.querySelectorAll(".flow-opt").forEach((o) => {
+    o.addEventListener("click", (e) => { if (!e.target.closest("[data-c]")) choose(o.dataset.mode); });
+    o.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); choose(o.dataset.mode); } });
+  });
+  root.querySelectorAll("[data-c]").forEach((b) => b.addEventListener("click", () => choose("pull", Math.max(1, Math.min(MAX_CARDS, cards + +b.dataset.c)))));
+  root.querySelector("[data-run]").addEventListener("click", start);
+  root.querySelector("[data-pause]").addEventListener("click", () => { if (playing) { playing = false; cancelAnimationFrame(anim); setButtons(); } else play(); });
+  root.querySelector("[data-end]").addEventListener("click", finish);
+  root.querySelectorAll("[data-speed] button").forEach((b) => b.addEventListener("click", () => {
+    speed = b.dataset.v; root.querySelectorAll("[data-speed] button").forEach((x) => x.setAttribute("aria-pressed", x === b));
   }));
+  root.querySelector("[data-seed]").addEventListener("click", () => {
+    seed = Math.floor(Math.random() * 1e6); best = bestCards(seed); results = {}; choose(mode);
+    root.querySelector("[data-foot]").textContent = "Nouveaux clients : le tableau repart de zéro.";
+  });
   whenVisible(root, () => (visible = true), () => (visible = false));
-  drawChart(0); drawBoard(0);
+  window.addEventListener("resize", () => { if (!playing && root.isConnected) render(); });
+  syncChoice(); render(); table(); setButtons();
 }
 
 /* =====================================================================

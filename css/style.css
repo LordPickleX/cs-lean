@@ -650,3 +650,36 @@ footer.site-footer { max-width: var(--max); margin: 0 auto; padding: 24px 20px 1
 .cas-note { grid-column: 2; font-size: .78rem; }
 @media (max-width: 640px) { .cas-row { grid-template-columns: 1fr; } .cas-note { grid-column: 1; } }
 .steps-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; }
+
+/* Supermarché kanban : choix du pilotage */
+.flow-choice { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0 6px; }
+.flow-opt { position: relative; display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-radius: 14px; cursor: pointer;
+  border: 2px solid var(--border); background: var(--surface); box-shadow: 0 2px 0 var(--border); transition: border-color .15s, background .15s, translate .15s; }
+.flow-opt:hover { translate: 0 -2px; }
+.flow-opt:focus-visible { outline: 3px solid var(--focus, var(--va)); outline-offset: 2px; }
+.flow-opt .fo-ico { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-size: 1.3rem; font-weight: 800; color: #fff; }
+.flow-opt.push .fo-ico { background: var(--waste); }
+.flow-opt.pull .fo-ico { background: var(--va); }
+.flow-opt .fo-body { display: flex; flex-direction: column; gap: 4px; }
+.flow-opt .fo-body small { color: var(--text-2); line-height: 1.4; }
+.flow-opt .fo-check { position: absolute; top: 10px; right: 12px; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--border);
+  display: grid; place-items: center; font-size: .8rem; color: transparent; }
+.flow-opt.push.on { border-color: var(--waste); background: var(--waste-soft); box-shadow: 0 2px 0 var(--waste); }
+.flow-opt.pull.on { border-color: var(--va); background: var(--va-soft); box-shadow: 0 2px 0 var(--va); }
+.flow-opt.push.on .fo-check { background: var(--waste); border-color: var(--waste); color: #fff; }
+.flow-opt.pull.on .fo-check { background: var(--va); border-color: var(--va); color: #fff; }
+.stepper { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; align-self: flex-start; background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 3px; }
+.stepper button { width: 30px; height: 30px; border-radius: 50%; border: 0; background: var(--amber); color: #2F2A1A; font: 800 1.1rem var(--font-mono); cursor: pointer; }
+.stepper button:disabled { opacity: .35; cursor: default; }
+.stepper output { min-width: 74px; text-align: center; font: 700 .92rem var(--font-mono); color: var(--heading); }
+.kb-legend { margin-top: 8px; flex-wrap: wrap; }
+.lab-foot[data-foot] { min-height: 4.5em; }
+.kb-table { table-layout: fixed; min-width: 560px; }
+.kb-table th:first-child { width: 26%; } .kb-table th:last-child { width: 30%; }
+.kb-table td { vertical-align: middle; height: 50px; }
+.kb-table tr.kb-cur td { background: var(--surface-2); }
+.kb-table tr.kb-cur td:first-child { font-weight: 700; box-shadow: inset 4px 0 0 var(--amber); }
+.kb-bar { display: block; height: 6px; margin-top: 4px; border-radius: 3px; background: var(--surface-2); overflow: hidden; max-width: 120px; }
+.kb-bar i { display: block; height: 100%; }
+@media (max-width: 640px) { .flow-choice { grid-template-columns: 1fr; } }
+.kb-table th { white-space: normal; line-height: 1.25; }
