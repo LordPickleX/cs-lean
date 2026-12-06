@@ -43,8 +43,10 @@ export function houseSVG({ highlight, still = false } = {}) {
       ${c.items.map(([label, tool], i) => `
         <g data-tool="${tool}" ${zc(`class="house-item" tabindex="0" role="link" aria-label="${esc(label)}"`)}>
           <rect x="${c.x + 8}" y="${196 + i * 36}" width="${c.w - 16}" height="30" rx="6" fill="transparent"/>
-          <text x="${cx}" y="${216 + i * 36}" text-anchor="middle" font-family="Inter" font-size="${label.length > 18 ? 12.5 : 14}" font-weight="500" fill="${c.ink}">${esc(label)}</text>
-          ${dot(tool, c.x + 16, 211 + i * 36)}
+          ${label.length > 18
+            ? `<text x="${cx}" y="${208 + i * 36}" text-anchor="middle" font-family="Inter" font-size="12.5" font-weight="500" fill="${c.ink}">${esc(label.slice(0, label.lastIndexOf(" ")))}<tspan x="${cx}" dy="15">${esc(label.slice(label.lastIndexOf(" ") + 1))}</tspan></text>`
+            : `<text x="${cx}" y="${216 + i * 36}" text-anchor="middle" font-family="Inter" font-size="14" font-weight="500" fill="${c.ink}">${esc(label)}</text>`}
+          ${dot(tool, c.x + 14, (label.length > 18 ? 210 : 211) + i * 36)}
         </g>`).join("")}
     </g>`;
   });
