@@ -209,6 +209,7 @@ function renderParcours() {
           ${c.locked ? `<span class="chip nvne">Contenu à venir</span>` : ""}
         </div>
         <p class="muted" style="margin:-4px 0 14px">${esc(c.pitch)}</p>
+        ${c.modules.some((m) => m.status === "available") ? `<div class="prog ch-prog" data-chprog="${c.id}"><span class="prog-label">Progression du chapitre</span><div class="prog-bar"><i></i></div><span class="prog-txt"></span></div>` : ""}
         <div class="modules">
           ${c.modules.map((m) => {
             const q = store.moduleQuiz(m.id);
@@ -218,7 +219,8 @@ function renderParcours() {
                 <span class="chip va" style="align-self:flex-start">Disponible</span>
                 <h3>${esc(m.title)}</h3>
                 <p class="muted" style="margin:0;font-size:.9rem">${esc(m.summary || "")}</p>
-                <div class="meta"><span class="chip">⏱ ${m.duration}</span>${seen ? `<span class="chip">${seen} sections vues</span>` : ""}${q ? `<span class="chip va">Quiz ${q.score}/${q.total}</span>` : ""}</div>
+                <div class="prog" data-prog="${m.id}"><div class="prog-bar"><i></i></div><span class="prog-txt">${seen ? `${seen} section${seen > 1 ? "s" : ""} vue${seen > 1 ? "s" : ""}` : "Pas encore commencé"}</span></div>
+                <div class="meta"><span class="chip">⏱ ${m.duration}</span>${q ? `<span class="chip va">Quiz ${q.score}/${q.total}</span>` : ""}</div>
               </a>`;
             return `
               <div class="module-card soon" aria-disabled="true">
@@ -231,6 +233,34 @@ function renderParcours() {
       </section>`).join("")}`;
   const anchor = location.hash.split("#")[2];
   if (anchor) setTimeout(() => document.getElementById(anchor)?.scrollIntoView({ behavior: "smooth" }), 50);
+  fillProgress();
+}
+
+// Barres de progression du parcours : sections vues / sections du module (modules chargés à la demande).
+async function fillProgress() {
+  const counts = {};
+  await Promise.all(allModules.filter((m) => m.status === "available" && moduleLoaders[m.id]).map(async (m) => {
+    try {
+      const ids = (await moduleLoaders[m.id]()).module.sections.map((x) => x.id);
+      counts[m.id] = { total: ids.length, seen: store.seenSections(m.id).filter((x) => ids.includes(x)).length };
+    } catch { /* module indisponible */ }
+  }));
+  const set = (el, seen, total, txt) => {
+    if (!el) return;
+    const pct = total ? Math.round((seen / total) * 100) : 0;
+    el.querySelector(".prog-bar i").style.width = pct + "%";
+    el.classList.toggle("done", total > 0 && seen === total);
+    el.querySelector(".prog-txt").textContent = txt(pct);
+  };
+  Object.entries(counts).forEach(([id, { seen, total }]) =>
+    set(app.querySelector(`[data-prog="${id}"]`), seen, total, (pct) =>
+      seen === total ? `✓ Terminé · ${total} / ${total} sections` : seen ? `${seen} / ${total} sections · ${pct} %` : `Pas encore commencé · ${total} sections`));
+  chapters.forEach((c) => {
+    const ms = c.modules.filter((m) => counts[m.id]);
+    if (!ms.length) return;
+    const seen = ms.reduce((a, m) => a + counts[m.id].seen, 0), total = ms.reduce((a, m) => a + counts[m.id].total, 0);
+    set(app.querySelector(`[data-chprog="${c.id}"]`), seen, total, (pct) => `${pct} % · ${seen} / ${total} sections`);
+  });
 }
 
 /* ---------------- Module ---------------- */

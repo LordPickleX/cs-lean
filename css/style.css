@@ -261,6 +261,16 @@ a.module-card { box-shadow: var(--shadow); border-width: 1.5px; padding-right: 5
 a.module-card::after { content: "→"; position: absolute; right: 16px; bottom: 16px; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--va-soft); color: var(--va); font-weight: 700; transition: background .2s, color .2s; }
 a.module-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-lift); border-color: var(--va); }
 a.module-card:hover::after { background: var(--va); color: #fff; }
+.prog { display: grid; gap: 4px; margin-top: auto; }
+.prog-bar { height: 8px; border-radius: 999px; background: var(--surface-2); overflow: hidden; box-shadow: inset 0 0 0 1px var(--border); }
+.prog-bar i { display: block; height: 100%; width: 0; border-radius: inherit; background: var(--va); transition: width .6s ease; }
+.prog-txt { font-size: .8rem; color: var(--text-2); }
+.prog.done .prog-txt { color: var(--va); font-weight: 600; }
+.ch-prog { grid-template-columns: auto minmax(120px, 320px) auto; justify-content: start; align-items: center; gap: 12px; margin: 0 0 16px; }
+.ch-prog .prog-label { font-size: .8rem; font-weight: 700; color: var(--heading); }
+.ch-prog .prog-bar { height: 10px; }
+@media (max-width: 520px) { .ch-prog { grid-template-columns: 1fr auto; justify-content: stretch; } .ch-prog .prog-label { grid-column: 1 / -1; } }
+.module-card .prog + .meta { margin-top: 6px; }
 .module-card .meta { display: flex; gap: 6px; flex-wrap: wrap; margin-top: auto; }
 .module-card h3 { margin: 0; }
 .module-card.soon { background: transparent; border-style: dashed; cursor: default; }
