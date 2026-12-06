@@ -133,6 +133,26 @@ function renderHome() {
           ["À retenir", "L'essentiel en quelques phrases."],
         ].map(([t, d], i) => `<div class="card info" style="padding:18px"><span class="mono muted">${String(i + 1).padStart(2, "0")}</span><h3 style="margin:6px 0 4px">${t}</h3><p class="muted" style="margin:0;font-size:.92rem">${d}</p></div>`).join("")}
       </div>
+    </section>
+
+    <section class="thanks reveal">
+      <svg class="thanks-art" viewBox="0 0 120 120" aria-hidden="true">
+        <path d="M86 18a13 13 0 1 0 12 18a10 10 0 1 1 -12 -18z" fill="var(--amber)"/>
+        <g fill="var(--amber)"><circle cx="22" cy="20" r="1.8"/><circle cx="50" cy="10" r="1.3"/><circle cx="64" cy="30" r="1.6"/><circle cx="108" cy="58" r="1.4"/><circle cx="12" cy="48" r="1.2"/></g>
+        <path d="M34 16l1.2 3.4 3.4 1.2-3.4 1.2L34 25.2l-1.2-3.4-3.4-1.2 3.4-1.2z" fill="var(--amber)"/>
+        <ellipse cx="60" cy="100" rx="34" ry="16" fill="var(--slate)"/>
+        <circle cx="46" cy="96" r="3" fill="var(--surface)" opacity=".25"/><circle cx="72" cy="104" r="2.2" fill="var(--surface)" opacity=".25"/>
+        <g fill="var(--va)">
+          <circle cx="58" cy="62" r="6.5"/>
+          <path d="M52 70h12l3 16H49z"/>
+          <path d="M51 86h6v4h-6zM59 86h6v4h-6z"/>
+        </g>
+        <path d="M63 72l8-7" stroke="var(--va)" stroke-width="3" stroke-linecap="round"/>
+      </svg>
+      <div>
+        <p class="thanks-msg">Un grand merci à <strong>Augustin, Léon, Sofia, Laura et Laurie</strong>. Merci d'illuminer mes journées et de me donner l'énergie d'avancer simplement en étant là.</p>
+        <blockquote class="thanks-quote">«&nbsp;Shoot for the moon. Even if you miss, you'll land among the&nbsp;stars.&nbsp;»<cite>Norman Vincent Peale</cite></blockquote>
+      </div>
     </section>`;
   bindHouse(app.querySelector(".house"), {
     onZone: (z) => (location.hash = z === "jat" ? "#/module/juste-a-temps" : `#/outils?z=${z}`),
