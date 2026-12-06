@@ -498,7 +498,8 @@ footer.site-footer { max-width: var(--max); margin: 0 auto; padding: 24px 20px 1
 .flow-line { stroke-dasharray: 8 4; animation: flowdash 1s linear infinite; }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+  /* Les labos gardent leurs animations : elles sont lancées par l'utilisateur et portent le contenu. */
+  :not(.lab, .lab *), :not(.lab *)::before, :not(.lab *)::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
 
 

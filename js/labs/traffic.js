@@ -1,5 +1,5 @@
 // Labo : les 3 règles d'écoulement illustrées par la circulation routière.
-import { setupCanvas, cssVar, fmt, whenVisible, reducedMotion } from "../util.js";
+import { setupCanvas, cssVar, fmt, whenVisible } from "../util.js";
 
 const W = 960, H = 230, LANES = 3, LANE_H = 52, ROAD_Y = 40;
 const TYPES = {
@@ -249,7 +249,6 @@ export function mountTraffic(root) {
   function start() {
     visible = true;
     cancelAnimationFrame(raf);
-    if (reducedMotion()) { for (let i = 0; i < 600; i++) update(1 / 30); lastUi = -1; draw(); return; }
     last = performance.now();
     raf = requestAnimationFrame(frame);
   }

@@ -1,5 +1,5 @@
 // Labos du module « Jidoka » : arrêt au premier défaut, 5 pourquoi, Ishikawa.
-import { setupCanvas, cssVar, fmt, whenVisible, reducedMotion, esc, shuffle } from "../util.js";
+import { setupCanvas, cssVar, fmt, whenVisible, esc, shuffle } from "../util.js";
 
 /* =====================================================================
    1. Arrêter au premier défaut ou contrôler à la fin ?
@@ -136,7 +136,7 @@ export function mountDefectLine(root) {
     const frame = (now) => {
       if (!root.isConnected) return;
       const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)) * 2; last = Math.max(last, now);
-      if (visible) { if (reducedMotion()) { while (!stopped) step(0.05); } else step(dt); draw(); }
+      if (visible) { step(dt); draw(); }
       if (stopped) { running = false; draw(); finish(); return; }
       raf = requestAnimationFrame(frame);
     };

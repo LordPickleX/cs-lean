@@ -1,6 +1,6 @@
 // Labo : l'atelier juste-à-temps en 5 rounds (inspiré du jeu de l'UAP aéronautique).
 // Simulation à événements discrets, pas de 0,1 s : 6 postes, une logistique qui porte les lots, un client.
-import { setupCanvas, cssVar, fmt, whenVisible, reducedMotion, esc } from "../util.js";
+import { setupCanvas, cssVar, fmt, whenVisible, esc } from "../util.js";
 import { rng } from "./jat.js";
 
 export const TARGET = 25;                   // pièces commandées par le client
@@ -334,7 +334,7 @@ export function mountAtelier(root) {
 
   /* ---------- lecture d'un round ---------- */
   function animateLayout(to, done) {
-    const from = posNow.map((p) => [...p]), dest = LAYOUTS[to].st, t0 = performance.now(), dur = reducedMotion() ? 1 : 1500;
+    const from = posNow.map((p) => [...p]), dest = LAYOUTS[to].st, t0 = performance.now(), dur = 1500;
     stage.innerHTML = `<p class="muted">Les tables sont déplacées et alignées dans l'ordre du flux…</p>`;
     const step = (now) => {
       if (!root.isConnected) return;
@@ -367,7 +367,7 @@ export function mountAtelier(root) {
       const step = (now) => {
         if (!root.isConnected) return;
         const dt = Math.max(0, Math.min(0.1, (now - last) / 1000)); last = Math.max(last, now);
-        if (visible) simT = reducedMotion() ? Infinity : simT + dt * speed;
+        if (visible) simT += dt * speed;
         const i = Math.min(res.frames.length - 1, Math.floor(simT / 0.2));
         shown.frame = res.frames[i];
         if (visible) redraw();

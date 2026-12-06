@@ -1,6 +1,6 @@
 // Labo : simulateur de ligne — flux poussé par lots vs flux tiré pièce à pièce.
 // Unité de temps : la minute simulée. Calcul en « ticks » entiers (1/20 min) pour éviter les dérives.
-import { setupCanvas, cssVar, fmt, whenVisible, reducedMotion } from "../util.js";
+import { setupCanvas, cssVar, fmt, whenVisible } from "../util.js";
 
 const N = 20;              // pièces commandées
 const TPM = 20;            // ticks par minute
@@ -328,8 +328,8 @@ export function mountLineSim(root) {
       if (!sim.running) { draw(); return; }
       const dt = Math.min(now - last, 100) / 1000;
       last = now;
-      // 1 minute simulée = 1 s réelle à ×1 (instantané si animations réduites)
-      const ticks = reducedMotion() ? N * 200 : Math.max(1, Math.round(dt * TPM * cfg.speed));
+      // 1 minute simulée = 1 s réelle à ×1
+      const ticks = Math.max(1, Math.round(dt * TPM * cfg.speed));
       for (let k = 0; k < ticks && !sim.finished; k++) step(sim);
       draw();
       if (sim.running && visible) raf = requestAnimationFrame(frame);

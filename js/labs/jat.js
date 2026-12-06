@@ -1,5 +1,5 @@
 // Labos du module « Juste-à-temps » : Yamazumi / takt, supermarché kanban, lac et rochers, heijunka.
-import { setupCanvas, cssVar, fmt, whenVisible, reducedMotion, esc } from "../util.js";
+import { setupCanvas, cssVar, fmt, whenVisible, esc } from "../util.js";
 
 // Générateur pseudo-aléatoire reproductible (mêmes clients pour comparer deux pilotages).
 export function rng(seed) {
@@ -722,7 +722,6 @@ export function mountKanban(root) {
     current.mode = mode; current.cards = cards; current.partial = true;
     results[keyOf(mode, cards)] = current;
     T = 0; table();
-    if (reducedMotion()) return finish();
     play();
   }
   function choose(newMode, newCards = cards) {
@@ -912,17 +911,13 @@ export function mountLake(root) {
   });
   autoBtn.addEventListener("click", () => {
     auto = !auto;
-    if (auto && reducedMotion()) { // sans animation : on descend directement jusqu'au prochain rocher
-      while (level > 0 && !visibleRocks().length) level = Math.max(0, level - 1);
-      auto = false;
-    }
     render();
   });
   root.querySelector("[data-reset]").addEventListener("click", () => {
     level = 100; treated.clear(); blocked = null; auto = false; render();
   });
   render();
-  whenVisible(root, () => { visible = true; lastTs = 0; if (!reducedMotion()) { cancelAnimationFrame(anim); anim = requestAnimationFrame(tick); } }, () => { visible = false; cancelAnimationFrame(anim); });
+  whenVisible(root, () => { visible = true; lastTs = 0; cancelAnimationFrame(anim); anim = requestAnimationFrame(tick); }, () => { visible = false; cancelAnimationFrame(anim); });
   window.addEventListener("resize", () => { if (root.isConnected) render(); });
 }
 
@@ -1034,7 +1029,7 @@ export function mountHeijunka(root) {
   }));
   root.querySelector("[data-play]").addEventListener("click", () => {
     clearInterval(timer); pos = 0; draw();
-    timer = setInterval(() => { pos++; if (pos >= 12) { clearInterval(timer); pos = -1; } draw(); }, reducedMotion() ? 0 : 450);
+    timer = setInterval(() => { pos++; if (pos >= 12) { clearInterval(timer); pos = -1; } draw(); }, 450);
   });
   draw();
 }
