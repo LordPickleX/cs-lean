@@ -17,16 +17,26 @@ const themeList = [
   { id: "formules", label: "Formules et métriques", chapter: 0 },
 ];
 
-function buildCards() {
+// Termes du lexique déjà couverts par une carte « Outil » (même nom) : on ne garde que la carte outil, plus complète.
+const toolKey = (name) => name.split(/ \(| \/ | · /)[0].trim().toLowerCase();
+const COVERED_EXTRA = ["ishikawa"];
+// Modules disponibles : les cartes « Où se place… » ne portent que sur des outils déjà vus.
+const availableModules = new Set(chapters.flatMap((c) => c.modules).filter((m) => m.status === "available").map((m) => m.id));
+
+export function buildCards() {
   const cards = [];
-  glossary.forEach((g, i) => cards.push({ id: `g${i}-${g.t}`, theme: g.m, kind: "Définition", front: g.t, back: g.d }));
+  const covered = new Set([...tools.map((t) => toolKey(t.name)), ...COVERED_EXTRA]);
+  glossary.forEach((g, i) => {
+    if (covered.has(g.t.toLowerCase())) return;
+    cards.push({ id: `g${i}-${g.t}`, theme: g.m, kind: "Définition", front: g.t, back: g.d });
+  });
   mudas.forEach((m) => {
     cards.push({ id: `muda-${m.en}`, theme: "flux-gaspillages", kind: "Muda", front: `${m.fr} (${m.en})`, back: `${m.short} ${m.key}` });
     cards.push({ id: `muda-scene-${m.en}`, theme: "flux-gaspillages", kind: "Quel muda ?", front: m.scene, back: `${m.fr} (${m.en})` });
   });
   tools.forEach((t) => {
     cards.push({ id: `tool-${t.id}`, theme: t.m, kind: "Outil", front: t.name, back: `${t.what} ${t.how}` });
-    if (t.zone !== "pilotage") cards.push({ id: `zone-${t.id}`, theme: "maison", kind: "Maison du Lean", front: `Où se place « ${t.name} » dans la Maison du Lean ?`, back: zones[t.zone].label });
+    if (t.zone !== "pilotage" && availableModules.has(t.m)) cards.push({ id: `zone-${t.id}`, theme: "maison", kind: "Maison du Lean", front: `Où se place « ${t.name} » dans la Maison du Lean ?`, back: zones[t.zone].label });
   });
   principles.forEach((p) => cards.push({ id: `pr-${p.n}`, theme: "origines", kind: "Principe", front: `Principe n° ${p.n} du Lean ?`, back: `${p.t} : ${p.d}` }));
   formulas.forEach((x) => cards.push({ id: `f-${x.id}`, theme: "formules", kind: "Formule", front: x.name, back: `${x.formula}. ${x.vars}` }));
@@ -46,7 +56,7 @@ export function renderFlashcards(app) {
     app.innerHTML = `
       <span class="eyebrow">Flashcards</span>
       <h1>Réviser avec des cartes</h1>
-      <p class="muted" style="max-width:46em">${all.length} cartes : définitions, muda, outils, Maison du Lean, principes, formules et calculs.
+      <p class="muted" style="max-width:46em">${all.length} cartes : définitions, notions clés, outils, muda, Maison du Lean, pièges, situations, formules et calculs.
       Retourne la carte, puis dis honnêtement si tu savais : les cartes ratées reviennent plus souvent (boîtes de Leitner).</p>
       <div class="card info" style="display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin:16px 0">
         <strong>Ta progression :</strong>

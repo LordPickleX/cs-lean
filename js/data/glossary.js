@@ -56,7 +56,7 @@ export const glossary = [
 
   // Standard
   { t: "Standard", d: "Meilleure méthode connue, partagée et reproductible : point de départ de l'amélioration.", m: "standard" },
-  { t: "TWI", d: "Training Within Industry : programme américain de formation lancé en 1940 pour la production de guerre.", m: "standard" },
+  { t: "TWI", d: "Training Within Industry : programme de formation au poste qui forme d'abord les formateurs de terrain, pour démultiplier. Quatre modules : Job Instruction, Job Relations, Job Methods, Program Development.", m: "standard" },
   { t: "Job Instruction", d: "Méthode TWI pour former au poste en 4 étapes : préparer, présenter, tester, suivre.", m: "standard" },
   { t: "Job Breakdown", d: "Fiche qui décompose un travail en étapes importantes et éléments clés, support de la formation.", m: "standard" },
   { t: "TRS", d: "Taux de rendement synthétique : taux d'occupation utile d'un équipement. TRS = TD × TP × TQ = TU ÷ TR.", m: "trs-tpm" },

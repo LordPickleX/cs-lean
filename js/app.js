@@ -9,7 +9,7 @@ import { renderExam } from "./exam.js";
 import { houseSVG, bindHouse, houseLegend } from "./house.js";
 import { renderTools } from "./views/tools.js";
 import { renderFormulas } from "./views/formulas.js";
-import { renderFlashcards } from "./views/flashcards.js";
+import { renderFlashcards, buildCards } from "./views/flashcards.js";
 
 const app = document.getElementById("app");
 const moduleLoaders = {
@@ -117,7 +117,8 @@ function renderHome() {
 
     <section class="stats">
       <div class="card info stat"><div class="v">${avail.length} / ${totalLean}</div><div class="muted">modules Lean disponibles</div></div>
-      <div class="card info stat"><div class="v">${questions.length}</div><div class="muted">questions dans la banque du QCM</div></div>
+      <div class="card info stat"><div class="v">${questions.length}</div><div class="muted">questions de QCM pour l'examen</div></div>
+      <div class="card info stat"><div class="v">${buildCards().length}</div><div class="muted">flashcards pour réviser</div></div>
       ${notionTile()}
     </section>
 

@@ -57,7 +57,7 @@ export const questions = [
   },
   {
     id: "fx05", theme: "flux",
-    q: "Selon Taiichi Ohno, que fait-on essentiellement en Lean ?",
+    q: "En Lean, que fait-on essentiellement ?",
     o: [
       "On regarde le délai entre la commande du client et la livraison, et on le réduit en éliminant les gaspillages",
       "On augmente la vitesse des machines pour produire plus",
@@ -65,7 +65,7 @@ export const questions = [
       "On constitue des stocks pour ne jamais manquer",
     ],
     a: [0],
-    e: "« Tout ce que nous faisons, c'est regarder le délai entre le moment où le client nous passe commande et le moment où nous le livrons, et nous réduisons ce délai en éliminant tous les gaspillages. »",
+    e: "On regarde le délai entre la commande du client et sa livraison, et on réduit ce délai en éliminant les gaspillages : la valeur ajoutée reste la même, le délai raccourcit.",
   },
   {
     id: "fx06", theme: "flux",
@@ -110,13 +110,6 @@ export const questions = [
     o: ["VA : la conserver, c'est ce que le client paie", "NVNE : l'alléger", "NVA : l'éliminer", "NVNE : l'éliminer immédiatement"],
     a: [0, 1, 2],
     e: "Le client paie la VA ; la NVNE est nécessaire mais à alléger ; la NVA est à éliminer.",
-  },
-  {
-    id: "va04", theme: "valeur",
-    q: "Selon Michael L. George, quelle part du coût des services vendus au client est du gaspillage ?",
-    o: ["1 à 5 %", "10 à 20 %", "30 à 80 %", "Plus de 95 %"],
-    a: [2],
-    e: "30 à 80 % du coût des services vendus au client est du gaspillage (« Lean Six Sigma pour les services »).",
   },
   {
     id: "va05", theme: "valeur",
@@ -409,20 +402,6 @@ export const questions = [
     e: "Le juste-à-temps repose sur l'heijunka ; le jidoka repose sur la standardisation.",
   },
   {
-    id: "jt04", theme: "jat",
-    q: "Comment calcule-t-on le takt time ?",
-    o: ["Temps de production disponible ÷ nombre d'unités à produire", "Nombre d'unités à produire ÷ temps disponible", "Somme des temps de cycle ÷ nombre de postes", "En-cours ÷ débit"],
-    a: [0],
-    e: "Takt = temps disponible ÷ demande. L'inverse donne une cadence (unités par minute), et en-cours ÷ débit est la loi de Little.",
-  },
-  {
-    id: "jt05", theme: "jat",
-    q: "Une équipe dispose de 7 h de production par jour pour 21 unités commandées. Quel est le takt time ?",
-    o: ["20 min par unité", "3 min par unité", "33 min par unité", "3 unités par minute"],
-    a: [0],
-    e: "7 h = 420 min ; 420 ÷ 21 = 20 min par unité, soit 3 unités par heure.",
-  },
-  {
     id: "jt06", theme: "jat",
     q: "Takt time de 20 min ; trois opérations de 15, 24 et 18 min. Que peut-on affirmer ?",
     o: ["L'opération à 24 min est le goulot", "La demande ne sera pas tenue sans action sur l'opération 2", "L'opération à 15 min dispose de 5 min de marge sous le takt", "La ligne tient le takt, car la moyenne des opérations est inférieure à 20 min"],
@@ -456,13 +435,6 @@ export const questions = [
     o: ["Méthode supermarché", "Méthode des 5 pourquoi", "Roue de Deming", "Boîte à idées"],
     a: [0],
     e: "Méthode supermarché, conçue par Taiichi Ohno : on réapprovisionne le rayon au fur et à mesure qu'il se vide.",
-  },
-  {
-    id: "jt11", theme: "jat",
-    q: "Qui a conçu le système kanban ?",
-    o: ["Taiichi Ohno", "Henry Ford", "W. Edwards Deming", "Kaoru Ishikawa"],
-    a: [0],
-    e: "Taiichi Ohno, père du système de production Toyota.",
   },
   {
     id: "jt12", theme: "jat",
@@ -500,46 +472,11 @@ export const questions = [
     e: "Même quantité produite, mais en alternance : la charge est régulière et les clients sont servis plus vite.",
   },
   {
-    id: "jt17", theme: "jat",
-    q: "Qu'est-ce qu'une boîte heijunka ?",
-    o: ["Un tableau de cartes kanban réparties par créneau horaire", "Une boîte à idées d'amélioration", "Un conteneur de pièces de rechange", "Un tableau des rebuts"],
-    a: [0],
-    e: "Chaque case correspond à un créneau : on y place les cartes du mix à produire, ce qui impose la séquence lissée.",
-  },
-  {
-    id: "jt18", theme: "jat",
-    q: "Quels bénéfices le lissage de la production apporte-t-il ?",
-    o: ["Moins de pics et de creux, donc moins de surcharge (muri) et de déséquilibre (mura)", "Moins de stocks", "Des clients servis plus vite", "Une quantité totale produite plus élevée"],
-    a: [0, 1, 2],
-    e: "La quantité produite reste la même : c'est la régularité qui change.",
-  },
-  {
     id: "jt19", theme: "jat",
     q: "Pourquoi le flux pièce à pièce réduit-il le lead time ?",
     o: ["Chaque pièce passe à l'étape suivante dès qu'elle est terminée", "Les en-cours entre postes diminuent", "Le temps de valeur ajoutée par pièce diminue", "Les opérateurs travaillent plus vite"],
     a: [0, 1],
     e: "La valeur ajoutée par pièce ne change pas : ce sont les attentes entre postes qui disparaissent (loi de Little : moins d'en-cours, délai plus court).",
-  },
-  {
-    id: "jt20", theme: "jat",
-    q: "Atelier juste-à-temps : quels objectifs « client » et « entreprise » sont fixés à l'UAP ?",
-    o: ["25 pièces en 2 min 30", "Un temps de traversée (lead time) de 25 s", "Moins de 6 en-cours", "Zéro investissement en formation"],
-    a: [0, 1, 2],
-    e: "S'y ajoute 95 % de produits conformes livrés au client. Les objectifs individuels (0 rebut, bonus) poussent, eux, à optimiser chaque poste.",
-  },
-  {
-    id: "jt21", theme: "jat",
-    q: "Dans l'atelier juste-à-temps, avec quelle organisation démarre le round 1 ?",
-    o: ["En flux poussé, avec des lots de 5 pièces et des objectifs individuels", "En flux tiré, pièce à pièce", "En flux tiré, avec un kanban de 5 cartes", "En flux poussé, pièce à pièce"],
-    a: [0],
-    e: "Le round 1 sert de point de départ : flux poussé, lots de 5 et objectifs individuels. Les améliorations viennent ensuite, une « méthode / outil Lean » par round.",
-  },
-  {
-    id: "jt22", theme: "jat",
-    q: "Pourquoi les objectifs individuels de l'atelier (0 rebut, bonus si toutes ses pièces sont produites) nuisent-ils au flux ?",
-    o: ["Ils poussent chaque poste à produire au maximum, ce qui crée des en-cours", "Ils optimisent chaque poste au lieu du flux global", "Ils rendent le takt time impossible à calculer", "Ils interdisent la logistique"],
-    a: [0, 1],
-    e: "L'optimum local n'est pas l'optimum global : c'est le flux de bout en bout qui fait la performance perçue par le client.",
   },
 
   // ---------- Origines et principes ----------
@@ -593,13 +530,6 @@ export const questions = [
     e: "Un processus : ensemble d'activités corrélées ou en interaction qui utilise des éléments d'entrée pour produire un résultat escompté.",
   },
   {
-    id: "or08", theme: "origines",
-    q: "Quelle invention de Sakichi Toyoda (1896) préfigure le jidoka ?",
-    o: ["Le métier à tisser automatique", "La chaîne de montage en flux continu", "La carte kanban", "Le diagramme en arêtes de poisson"],
-    a: [0],
-    e: "Le métier à tisser s'arrêtait quand un fil cassait : ne jamais transmettre un défaut. La chaîne en flux continu est celle de Ford (1914).",
-  },
-  {
     id: "or09", theme: "origines",
     q: "Lean et Six Sigma : quelles affirmations sont exactes ?",
     o: ["Le Lean regarde le flux de valeur et vise des délais et des coûts réduits", "Six Sigma regarde la variabilité et les défauts du processus", "DMAIC est la méthode de projet qui les réunit", "Six Sigma remplace le Lean"],
@@ -612,13 +542,6 @@ export const questions = [
     o: ["Délégation et autonomie (empowerment)", "Le bon produit pour chaque client, fidélisation", "Des personnes associées à l'organisation de leur travail", "Forte prescription et surveillance (Command & Control)"],
     a: [0, 1, 2],
     e: "Command & Control caractérise le modèle tayloriste-fordien, qui « arrose » avec des grands volumes.",
-  },
-  {
-    id: "or11", theme: "origines",
-    q: "Quel principe du Lean consiste à adopter une vision processus de la suite d'activités qui amène le produit à sa valeur ?",
-    o: ["Identifier le flux de valeur", "Spécifier la valeur", "Favoriser l'écoulement", "Viser la perfection"],
-    a: [0],
-    e: "Principe 2. Outils associés : VSM, lead time, PCE.",
   },
 
   // ---------- Maison du Lean ----------
@@ -665,13 +588,6 @@ export const questions = [
     e: "Le système de production (TPS) et la philosophie (Toyota Way) vont ensemble.",
   },
   {
-    id: "ma07", theme: "maison",
-    q: "« Là où il n'y a pas de standard, il ne peut y avoir d'amélioration. » De qui est cette phrase ?",
-    o: ["Taiichi Ohno", "Masaaki Imai", "Henry Ford", "Frederick Taylor"],
-    a: [0],
-    e: "Le but d'un standard est précisément d'être continuellement amélioré et dépassé.",
-  },
-  {
     id: "ma08", theme: "maison",
     q: "Que signifie Kaizen ?",
     o: ["Amélioration continue, par petits pas", "Changement radical en une semaine", "Juste-à-temps", "Zéro défaut"],
@@ -679,25 +595,11 @@ export const questions = [
     e: "KAI (changer) + ZEN (bien). Aucun processus n'est jamais pleinement optimisé (Masaaki Imai).",
   },
   {
-    id: "ma09", theme: "maison",
-    q: "Que permet l'heijunka ?",
-    o: ["Lisser le volume et la variété (le mix) de la production", "Produire selon la demande réelle pour réduire les stocks", "Éviter les variations de charge", "Produire par gros lots pour limiter les changements de série"],
-    a: [0, 1, 2],
-    e: "Heijunka : lisser la production. Les gros lots créent au contraire des à-coups de charge et du stock.",
-  },
-  {
     id: "ma10", theme: "maison",
     q: "Où se trouve le respect des personnes dans la Maison du Lean ?",
     o: ["Au cœur, avec le Thinking People System", "C'est un troisième pilier", "Sur le toit", "Dans la base standardisation"],
     a: [0],
     e: "Le respect des personnes n'est pas un pilier : il est au cœur. Dans le Toyota Way, c'est l'un des deux piliers de valeurs.",
-  },
-  {
-    id: "ma11", theme: "maison",
-    q: "Quelle base de la maison soutient directement le pilier juste-à-temps ?",
-    o: ["L'heijunka", "Le kaizen", "La standardisation", "Les 5S"],
-    a: [0],
-    e: "On ne peut pas tirer un flux qui varie sans cesse : on lisse d'abord. La standardisation est sous le jidoka, le kaizen au centre.",
   },
 
   // ---------- Jidoka ----------
@@ -897,13 +799,6 @@ export const questions = [
     o: ["Les étapes importantes (quoi)", "Les points clés (comment)", "Les raisons (pourquoi)", "Le coût de chaque étape (combien)"],
     a: [0, 1, 2],
     e: "Quoi, comment, pourquoi : un support synthétique pour former au poste.",
-  },
-  {
-    id: "st08", theme: "standard",
-    q: "Le TWI (Training Within Industry) est né…",
-    o: ["Aux États-Unis, en 1940, pour l'effort de guerre", "Au Japon, en 1973, après le choc pétrolier", "Au MIT, en 1990", "Chez Ford, en 1914"],
-    a: [0],
-    e: "Il fallait produire massivement avec un personnel peu qualifié : on forme les formateurs, qui forment à leur tour.",
   },
   {
     id: "st09", theme: "standard",
@@ -1125,25 +1020,11 @@ export const questions = [
     e: "Contact (forme, dimension, couleur), valeur fixe (nombre de gestes ou de pièces), étapes (ordre des opérations).",
   },
   {
-    id: "ji10", theme: "jidoka",
-    q: "Un kit contient le nombre exact de vis : s'il en reste à la fin, une opération a été oubliée. Quelle méthode de détection ?",
-    o: ["Valeur fixe", "Contact", "Étapes", "Aucune : ce n'est pas un poka-yoke"],
-    a: [0],
-    e: "On vérifie qu'un nombre défini de pièces ou de gestes est respecté.",
-  },
-  {
     id: "ji11", theme: "jidoka",
     q: "Pourquoi le poka-yoke est-il efficace ?",
     o: ["Parce qu'un défaut provient toujours d'une erreur", "Parce qu'il remplace le contrôle final par un audit", "Parce qu'il est toujours électronique", "Parce qu'il augmente la cadence"],
     a: [0],
     e: "En empêchant l'erreur à la source, on empêche le défaut. Les meilleurs poka-yoke sont simples et peu coûteux.",
-  },
-  {
-    id: "ji12", theme: "jidoka",
-    q: "Un thermomètre affiche la température d'un four. Selon les règles du poka-yoke, c'est…",
-    o: ["Une jauge : elle indique une valeur sans bloquer l'erreur", "Un détrompeur", "Un andon", "Un kanban"],
-    a: [0],
-    e: "Règle 4 : ne pas confondre jauge et détrompeur. Couper le chauffage au-delà d'un seuil serait un détrompeur.",
   },
   {
     id: "ji13", theme: "jidoka",
@@ -1221,5 +1102,69 @@ export const questions = [
     o: ["10 arrêts importants, 100 arrêts mineurs et 1 000 signaux annonciateurs", "1 arrêt mineur", "10 signaux annonciateurs", "Aucun signe avant-coureur"],
     a: [0],
     e: "La TPM agit à la base de la pyramide, sur les nombreux signaux faibles.",
+  },
+  // ---------- Ajouts (revue des chapitres 1 à 3) ----------
+  {
+    id: "or12", theme: "origines",
+    q: "Quelles affirmations sur l'histoire du Lean sont exactes ?",
+    o: ["Le Lean naît chez Toyota, avec le système de production Toyota (TPS)", "Le TPS s'est nourri d'idées venues des États-Unis", "Le MIT a théorisé le modèle en 1990 et lui a donné le nom de Lean", "Le Lean naît chez Ford, avec la production de masse"],
+    a: [0, 1, 2],
+    e: "Le Lean naît chez Toyota (TPS), se nourrit d'idées américaines (qualité, production), puis il est théorisé et nommé par le MIT en 1990. Ford incarne au contraire la production de masse.",
+  },
+  {
+    id: "or13", theme: "origines",
+    q: "Quelle est l'ambition du Lean ?",
+    o: ["Créer une culture de l'amélioration continue, en impliquant les employés", "Automatiser toutes les opérations", "Appliquer une boîte à outils standard dans chaque service", "Réduire les effectifs pour baisser les coûts"],
+    a: [0],
+    e: "Le Lean vise une culture du kaizen : tendre toujours vers la perfection de la production, avec les personnes. Les outils seuls ne suffisent pas (iceberg).",
+  },
+  {
+    id: "ma12", theme: "maison",
+    q: "Pourquoi Toyota représente-t-il son système de production par une maison ?",
+    o: ["Le toit représente ce que l'on vise : la performance", "Les piliers ne tiennent que sur des bases solides : sans elles, tout s'effondre", "Les personnes sont au centre et font vivre la maison", "Chaque pilier peut être construit seul, sans les bases"],
+    a: [0, 1, 2],
+    e: "Un toit (ce que l'on vise), des piliers (ce qui le porte), des bases (sans lesquelles tout s'effondre) et, au cœur, les personnes.",
+  },
+  {
+    id: "jt23", theme: "jat",
+    q: "Flux poussé : quelles affirmations sont exactes ?",
+    o: ["On produit selon une prévision", "Chaque poste produit au maximum de sa capacité", "On surproduit quand la demande baisse, on manque quand elle monte", "Le nombre de cartes kanban plafonne les en-cours"],
+    a: [0, 1, 2],
+    e: "Le flux poussé produit sur prévision, chaque poste au maximum : surproduction, ruptures et en-cours partout. Le plafond d'en-cours par les cartes, c'est le flux tiré.",
+  },
+  {
+    id: "jt24", theme: "jat",
+    q: "La demande client augmente, le temps disponible ne change pas. Que se passe-t-il ?",
+    o: ["Le takt time diminue", "Un poste qui tenait le takt peut devenir le goulot", "Le takt time augmente", "Le takt time ne change pas : il ne dépend que des machines"],
+    a: [0, 1],
+    e: "Takt = temps disponible ÷ demande : plus de demande, takt plus court. Les postes dont le temps de cycle dépasse le nouveau takt deviennent goulots.",
+  },
+  {
+    id: "s10", theme: "5s",
+    q: "Lors du tri (Seiri), quelles questions pose-t-on pour chaque objet ?",
+    o: ["Est-il nécessaire ?", "Est-il utilisé régulièrement ?", "Est-il en bon état ?", "Combien a-t-il coûté ?"],
+    a: [0, 1, 2],
+    e: "Trois questions : nécessaire, utilisé régulièrement, en bon état. En cas de doute, l'objet part en zone d'attente de décision (ZAD).",
+  },
+  {
+    id: "st10", theme: "standard",
+    q: "Quelles sont les étapes du travail standardisé ?",
+    o: ["Identifier les meilleures pratiques", "Les documenter, de préférence de façon visuelle", "Déposer le standard au poste et former les employés", "Faire signer le standard par chaque opérateur"],
+    a: [0, 1, 2],
+    e: "Quatre étapes : identifier les meilleures pratiques, les documenter visuellement, déposer le standard à chaque poste, former les employés.",
+  },
+  {
+    id: "st11", theme: "standard",
+    q: "Quels modules composent le TWI (Training Within Industry) ?",
+    o: ["Job Instruction : apprendre à former les autres", "Job Relations : gérer les conflits à partir des faits", "Job Methods : améliorer la méthode en éliminant le muda", "Job Control : contrôler la conformité des postes"],
+    a: [0, 1, 2],
+    e: "Quatre modules : Job Instruction, Job Relations, Job Methods et Program Development (résoudre les problèmes de production).",
+  },
+  {
+    id: "st12", theme: "standard",
+    q: "Instruction de travail et Job Breakdown : quelles affirmations sont exactes ?",
+    o: ["L'instruction de travail décrit l'activité en détail, surtout pour l'autoformation", "Le Job Breakdown est une fiche synthétique qui aide le formateur à former", "Le Job Breakdown tient en quelques étapes et quelques mots", "L'instruction de travail remplace la formation au poste"],
+    a: [0, 1, 2],
+    e: "L'instruction de travail contient tout, souvent trop pour être lue. Le Job Breakdown (quoi, comment, pourquoi) est le support synthétique de la formation Job Instruction.",
   },
 ];
