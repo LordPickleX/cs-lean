@@ -19,6 +19,9 @@ const moduleLoaders = {
   "juste-a-temps": () => import("./modules/juste-a-temps.js"),
   jidoka: () => import("./modules/jidoka.js"),
   "trs-tpm": () => import("./modules/trs-tpm.js"),
+  "5s": () => import("./modules/5s.js"),
+  standard: () => import("./modules/standard.js"),
+  routines: () => import("./modules/routines.js"),
 };
 
 /* ---------------- Thème ---------------- */
@@ -199,7 +202,7 @@ function renderParcours() {
     <h1>Le cours, module par module</h1>
     <p class="muted" style="max-width:44em">Les chapitres 1 à 5 couvrent le Lean (jours 1 à 4). Les chapitres Six Sigma et DMAIC (jours 5 à 8)
     apparaîtront dès que leur contenu sera disponible.</p>
-    <div class="legend" style="margin:6px 0 24px"><span><i style="background:var(--va)"></i>Module disponible : cliquable</span><span><i style="background:var(--nvne)"></i>En préparation</span></div>
+    <div class="legend" style="margin:6px 0 24px"><span><i style="background:var(--va)"></i>Module disponible : cliquable</span><span><i style="background:var(--amber)"></i>Bêta test : module récent, en cours de test</span><span><i style="background:var(--nvne)"></i>En préparation</span></div>
     ${chapters.map((c) => `
       <section class="chapter ${c.locked ? "locked" : ""}" id="ch-${c.id}">
         <div class="chapter-head">
@@ -216,7 +219,7 @@ function renderParcours() {
             const seen = store.seenSections(m.id).length;
             if (m.status === "available") return `
               <a class="module-card" href="#/module/${m.id}">
-                <span class="chip va" style="align-self:flex-start">Disponible</span>
+                ${m.beta ? `<span class="chip beta" style="align-self:flex-start" title="Module récent, en cours de test">Bêta test</span>` : `<span class="chip va" style="align-self:flex-start">Disponible</span>`}
                 <h3>${esc(m.title)}</h3>
                 <p class="muted" style="margin:0;font-size:.9rem">${esc(m.summary || "")}</p>
                 <div class="prog" data-prog="${m.id}"><div class="prog-bar"><i></i></div><span class="prog-txt">${seen ? `${seen} section${seen > 1 ? "s" : ""} vue${seen > 1 ? "s" : ""}` : "Pas encore commencé"}</span></div>

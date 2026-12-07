@@ -811,6 +811,42 @@ export const questions = [
     e: "Les 5S organisent le lieu de travail et préparent la standardisation.",
   },
 
+  {
+    id: "s05", theme: "5s",
+    q: "À quoi sert la zone d'attente de décision (ZAD) ?",
+    o: ["Placer temporairement les objets à l'utilité incertaine", "Fixer une date au-delà de laquelle un objet non utilisé est déclaré inutile", "Stocker définitivement le matériel de rechange", "Jeter immédiatement tout ce qui n'a pas servi dans la journée"],
+    a: [0, 1],
+    e: "Un espace temporaire et délimité, avec une date de révision : ni « au cas où », ni « on jette tout ».",
+  },
+  {
+    id: "s06", theme: "5s",
+    q: "Pourquoi Seiso (scintiller) ne se résume-t-il pas à faire le ménage ?",
+    o: ["Nettoyer permet d'inspecter et de repérer fuites, usure ou dérèglements", "On cherche la source des salissures pour la supprimer", "Le but est de repeindre les machines", "On nettoie une seule fois au lancement du chantier"],
+    a: [0, 1],
+    e: "Nettoyer, c'est inspecter : on évite de salir plutôt que de nettoyer sans fin.",
+  },
+  {
+    id: "s07", theme: "5s",
+    q: "Quand préférer un chantier Kaizen (kaizen blitz) au mode projet pour déployer les 5S ?",
+    o: ["Quand un résultat immédiat est nécessaire", "Quand on veut d'abord changer les mentalités sur la durée", "Quand aucune préparation n'est possible", "Quand la hiérarchie ne peut pas être présente"],
+    a: [0],
+    e: "Le chantier Kaizen est rapide mais demande une préparation minutieuse et une hiérarchie très présente.",
+  },
+  {
+    id: "s08", theme: "5s",
+    q: "Quels éléments relèvent de Seiketsu (standardiser) ?",
+    o: ["Codes couleur et marquage au sol", "Silhouettes des outils sur un panneau", "Photo de référence du poste rangé", "Sortir du poste les objets inutiles"],
+    a: [0, 1, 2],
+    e: "Seiketsu rend les règles évidentes pour tous ; sortir l'inutile relève de Seiri.",
+  },
+  {
+    id: "s09", theme: "5s",
+    q: "La règle des 5C guide le rangement (Seiton). Que recouvre-t-elle ?",
+    o: ["Clair, commode, confortable, constant, cohérent", "Contrôler, corriger, compter, classer, conserver", "Coût, cadence, capacité, contrôle, conformité", "Chercher, choisir, classer, coller, cocher"],
+    a: [0],
+    e: "Les emplacements doivent être clairs, commodes, confortables, constants et cohérents.",
+  },
+
   // ---------- Standard et TWI ----------
   {
     id: "st01", theme: "standard",
@@ -841,6 +877,42 @@ export const questions = [
     e: "Opération inutile et non-conformité sont les deux muda cités dans le cours.",
   },
 
+  {
+    id: "st05", theme: "standard",
+    q: "Le standard est souvent représenté comme la cale d'une roue sur une pente. Que montre ce schéma ?",
+    o: ["Sans standard, les gains de l'amélioration s'érodent", "Le standard maintient le niveau atteint et sert de point de départ au tour suivant", "Le standard empêche toute nouvelle amélioration", "La roue représente le cycle PDCA"],
+    a: [0, 1, 3],
+    e: "La cale bloque la redescente, pas la montée : on améliore, puis on standardise le nouveau niveau.",
+  },
+  {
+    id: "st06", theme: "standard",
+    q: "Qu'est-ce qui rend un standard réellement appliqué ?",
+    o: ["Il est visuel", "Il est court", "Il est disponible au poste", "Il est long et exhaustif, rangé au bureau des méthodes"],
+    a: [0, 1, 2],
+    e: "Visuel, court, au poste ; et les personnes sont formées à l'utiliser.",
+  },
+  {
+    id: "st07", theme: "standard",
+    q: "Quelles colonnes compose un Job Breakdown ?",
+    o: ["Les étapes importantes (quoi)", "Les points clés (comment)", "Les raisons (pourquoi)", "Le coût de chaque étape (combien)"],
+    a: [0, 1, 2],
+    e: "Quoi, comment, pourquoi : un support synthétique pour former au poste.",
+  },
+  {
+    id: "st08", theme: "standard",
+    q: "Le TWI (Training Within Industry) est né…",
+    o: ["Aux États-Unis, en 1940, pour l'effort de guerre", "Au Japon, en 1973, après le choc pétrolier", "Au MIT, en 1990", "Chez Ford, en 1914"],
+    a: [0],
+    e: "Il fallait produire massivement avec un personnel peu qualifié : on forme les formateurs, qui forment à leur tour.",
+  },
+  {
+    id: "st09", theme: "standard",
+    q: "Lors d'un audit du travail standardisé, on constate un écart. Que faire ?",
+    o: ["Si la pratique s'écarte d'un bon standard : réexpliquer et former", "Si le standard est dépassé ou faux : corriger le standard", "Sanctionner systématiquement l'opérateur", "Supprimer le standard"],
+    a: [0, 1],
+    e: "Écart dans la pratique, on réexplique ; écart dans le standard, on le corrige.",
+  },
+
   // ---------- Routines et AIC ----------
   {
     id: "ro01", theme: "routines",
@@ -869,6 +941,42 @@ export const questions = [
     o: ["La fréquence diminue", "L'horizon s'allonge", "La fréquence augmente", "L'horizon se raccourcit"],
     a: [0, 1],
     e: "Du morning meeting quotidien de l'équipe à la revue stratégique de la direction.",
+  },
+
+  {
+    id: "ro05", theme: "routines",
+    q: "Qu'est-ce que l'effet tunnel ?",
+    o: ["Une période trop longue entre deux points de situation", "Une dérive qui s'aggrave sans être vue par les responsables", "Un flux de production continu sans stock", "Un goulot d'étranglement"],
+    a: [0, 1],
+    e: "Les responsables sont « dans le noir » : l'AIC, courte et fréquente, l'évite.",
+  },
+  {
+    id: "ro06", theme: "routines",
+    q: "Combien de temps dure une AIC bien menée ?",
+    o: ["15 minutes au maximum", "Une heure", "Le temps qu'il faut pour traiter tous les sujets", "Une demi-journée par semaine"],
+    a: [0],
+    e: "Debout, à l'heure, 15 minutes maximum : les sujets longs vont dans un point spécifique.",
+  },
+  {
+    id: "ro07", theme: "routines",
+    q: "Que contient le plan d'actions d'une AIC ?",
+    o: ["5 à 10 lignes", "Pour chaque action, un porteur et une échéance", "Seulement ce que le périmètre peut traiter sous 10 jours", "Toutes les actions ouvertes depuis le début de l'année"],
+    a: [0, 1, 2],
+    e: "Le reste est escaladé au niveau qui a le périmètre, les moyens ou le pouvoir de décider.",
+  },
+  {
+    id: "ro08", theme: "routines",
+    q: "Quand faut-il faire monter un problème au niveau supérieur ?",
+    o: ["Quand le niveau actuel n'a pas le périmètre pour le traiter", "Quand il n'a pas les moyens", "Quand il n'a pas le pouvoir de décider", "Dès qu'un problème apparaît, par précaution"],
+    a: [0, 1, 2],
+    e: "Le reste se traite là où il apparaît, le plus vite possible.",
+  },
+  {
+    id: "ro09", theme: "routines",
+    q: "Quels signes annoncent qu'une AIC va s'éteindre ?",
+    o: ["Le chef lit les chiffres et personne ne décide", "Les actions décidées ne sont pas suivies", "Aucun suppléant quand l'animateur est absent", "Les indicateurs en écart sont affichés en rouge"],
+    a: [0, 1, 2],
+    e: "Le rouge sur les écarts est une bonne pratique : il dit où s'arrêter.",
   },
 
   // ---------- PDCA ----------

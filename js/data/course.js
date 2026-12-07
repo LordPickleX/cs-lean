@@ -25,9 +25,9 @@ export const chapters = [
     id: "stabiliser", num: 3, title: "Stabiliser", days: "Jours 2 et 3",
     pitch: "Créer un environnement stable : ordre, standards et routines.",
     modules: [
-      { id: "5s", title: "Les 5S", status: "soon", summary: "Trier, ranger, nettoyer, standardiser, maintenir." },
-      { id: "standard", title: "Le standard et TWI", status: "soon", summary: "La meilleure méthode connue, partagée et reproductible." },
-      { id: "routines", title: "Routines de management et AIC", status: "soon", summary: "Animations à intervalles courts et management visuel." },
+      { id: "5s", title: "Les 5S", status: "available", beta: true, duration: "35 min", summary: "Seiri, seiton, seiso, seiketsu, shitsuke : un poste où l'on trouve tout et où chaque écart se voit." },
+      { id: "standard", title: "Le standard et TWI", status: "available", beta: true, duration: "40 min", summary: "La cale de la roue, le travail standardisé, Job Instruction et Job Breakdown." },
+      { id: "routines", title: "Routines de management et AIC", status: "available", beta: true, duration: "35 min", summary: "Une routine par niveau, l'escalade des problèmes et l'AIC contre l'effet tunnel." },
     ],
   },
   {

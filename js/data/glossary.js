@@ -59,6 +59,10 @@ export const glossary = [
   { t: "TWI", d: "Training Within Industry : programme américain de formation lancé en 1940 pour la production de guerre.", m: "standard" },
   { t: "Job Instruction", d: "Méthode TWI pour former au poste en 4 étapes : préparer, présenter, tester, suivre.", m: "standard" },
   { t: "Job Breakdown", d: "Fiche qui décompose un travail en étapes importantes et éléments clés, support de la formation.", m: "standard" },
+  { t: "SDCA", d: "Standardiser, Do, Check, Act : cycle de stabilisation qui alterne avec le PDCA d'amélioration.", m: "standard" },
+  { t: "VRS", d: "Vérification du respect du standard : audit court, au poste, pour voir si le standard est connu, à jour et appliqué.", m: "standard" },
+  { t: "Effet tunnel", d: "Période trop longue entre deux points de situation : une dérive s'aggrave sans être vue.", m: "routines" },
+  { t: "Routine de management", d: "Rituel standardisé pour piloter la performance et animer l'amélioration, à chaque niveau de l'organisation.", m: "routines" },
   { t: "AIC", d: "Animation à intervalles courts : rendez-vous d'environ 15 minutes, souvent quotidien, devant le management visuel.", m: "routines" },
 
   // VSM
