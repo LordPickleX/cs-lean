@@ -3,6 +3,7 @@ import { glossary } from "../data/glossary.js";
 import { mudas } from "../data/muda.js";
 import { tools, zones, principles } from "../data/tools.js";
 import { formulas } from "../data/formulas.js";
+import { extraCards } from "../data/cards.js";
 import { chapters } from "../data/course.js";
 import { esc, shuffle } from "../util.js";
 
@@ -29,6 +30,7 @@ function buildCards() {
   });
   principles.forEach((p) => cards.push({ id: `pr-${p.n}`, theme: "origines", kind: "Principe", front: `Principe n° ${p.n} du Lean ?`, back: `${p.t} : ${p.d}` }));
   formulas.forEach((x) => cards.push({ id: `f-${x.id}`, theme: "formules", kind: "Formule", front: x.name, back: `${x.formula}. ${x.vars}` }));
+  cards.push(...extraCards);
   return cards;
 }
 
@@ -44,7 +46,7 @@ export function renderFlashcards(app) {
     app.innerHTML = `
       <span class="eyebrow">Flashcards</span>
       <h1>Réviser avec des cartes</h1>
-      <p class="muted" style="max-width:46em">${all.length} cartes : définitions, muda, outils, Maison du Lean, principes et formules.
+      <p class="muted" style="max-width:46em">${all.length} cartes : définitions, muda, outils, Maison du Lean, principes, formules et calculs.
       Retourne la carte, puis dis honnêtement si tu savais : les cartes ratées reviennent plus souvent (boîtes de Leitner).</p>
       <div class="card info" style="display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin:16px 0">
         <strong>Ta progression :</strong>
