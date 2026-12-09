@@ -274,21 +274,24 @@ export function mountPigGame(root) {
 export function mountWedge(root) {
   let level = 0, wedge = true, busy = false;
   const MAX = 4, A = -18 * Math.PI / 180;                     // pente de 18°
-  const X0 = 90, Y0 = 250, STEP = 92, R = 40;
+  const X0 = 130, Y0 = 236, STEP = 84, R = 40;
+  // La pente passe exactement par (X0, Y0), avec l'angle A : la roue et la cale restent posées dessus.
+  const lineY = (x) => Y0 + Math.tan(A) * (x - X0);
+  const XE = X0 + Math.cos(A) * STEP * (MAX + 1.2);
   const at = (p) => [X0 + Math.cos(A) * STEP * p + Math.sin(A) * R, Y0 + Math.sin(A) * STEP * p - Math.cos(A) * R];
   root.innerHTML = `
     <div class="lab-head"><span class="tag">Schéma animé</span><h3>Le standard : la cale de la roue</h3></div>
     <p class="muted">Chaque tour de PDCA fait monter la roue de l'amélioration sur la pente. Que se passe-t-il sans cale ?</p>
     <svg viewBox="0 0 560 300" class="wedge-svg" role="img" aria-label="Roue du PDCA sur une pente, calée par le standard">
       <defs><marker id="wa" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--text-2)"/></marker></defs>
-      <path d="M40 ${Y0 + 16} L${X0 + Math.cos(A) * STEP * (MAX + 1.2)} ${Y0 + Math.sin(A) * STEP * (MAX + 1.2) + 16} L${X0 + Math.cos(A) * STEP * (MAX + 1.2)} ${Y0 + 16} Z" fill="var(--surface-2)"/>
-      <path d="M40 ${Y0 + 16} L${X0 + Math.cos(A) * STEP * (MAX + 1.2)} ${Y0 + Math.sin(A) * STEP * (MAX + 1.2) + 16}" stroke="var(--slate)" stroke-width="3"/>
+      <path d="M40 ${lineY(40)} L${XE} ${lineY(XE)} L${XE} ${lineY(40)} Z" fill="var(--surface-2)"/>
+      <path d="M40 ${lineY(40)} L${XE} ${lineY(XE)}" stroke="var(--slate)" stroke-width="3"/>
       <path d="M24 280 V30" stroke="var(--text-2)" stroke-width="1.5" marker-end="url(#wa)"/>
       <text x="32" y="40" font-size="12" fill="var(--text-2)">Qualité, performance</text>
       <path d="M24 290 H540" stroke="var(--text-2)" stroke-width="1.5" marker-end="url(#wa)"/>
       <text x="520" y="284" font-size="12" text-anchor="end" fill="var(--text-2)">Temps</text>
-      <g class="wedge-block" data-wedge><g transform="rotate(${A * 180 / Math.PI})"><path d="M-76 0 L-36 0 L-36 -22 Z" fill="var(--amber)" stroke="#8a6410" stroke-width="1.5"/>
-        <text x="-52" y="34" font-size="13" font-weight="700" text-anchor="middle" fill="var(--heading)">Standard</text></g></g>
+      <g class="wedge-block" data-wedge><g transform="rotate(${A * 180 / Math.PI})"><path d="M-76 0 L-36 0 L-36 -22 Z" fill="var(--amber)" stroke="#8a6410" stroke-width="1.5"/></g>
+        <text x="-53" y="40" font-size="13" font-weight="700" text-anchor="middle" fill="var(--heading)">Standard</text></g>
       <g class="wedge-wheel" data-wheel><g data-rot>
         <circle r="${R}" fill="var(--surface)" stroke="var(--slate)" stroke-width="3"/>
         <path d="M0 -${R} V${R} M-${R} 0 H${R}" stroke="var(--slate)" stroke-width="2"/>
@@ -307,7 +310,7 @@ export function mountWedge(root) {
     const [x, y] = at(p);
     wheel.style.transition = rot.style.transition = animate ? "transform .9s cubic-bezier(.5,0,.3,1)" : "none";
     wheel.style.transform = `translate(${x}px, ${y}px)`;
-    rot.style.transform = `rotate(${(p * STEP / R) * 180 / Math.PI}deg)`;
+    rot.style.transform = `rotate(${p * 360}deg)`;                // un tour complet de PDCA par niveau
     const [wx, wy] = [X0 + Math.cos(A) * STEP * p, Y0 + Math.sin(A) * STEP * p];
     wb.style.transition = animate ? "transform .9s cubic-bezier(.5,0,.3,1), opacity .3s" : "none";
     wb.style.transform = `translate(${wx}px, ${wy}px)`;
