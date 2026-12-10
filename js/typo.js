@@ -1,14 +1,14 @@
 // Typographie française : espace insécable fine avant ; : ! ? » et après «,
 // pour qu'aucun de ces signes ne se retrouve seul en début de ligne.
 // Appliqué à tout le texte affiché, y compris celui des labos rendus après coup.
-const NNBSP = " ";
+const NNBSP = "\u202F";
 const SKIP = new Set(["SCRIPT", "STYLE", "CODE", "PRE", "TEXTAREA", "INPUT"]);
-const BEFORE = /[  ]([;:!?»])/g;   // « mot : » → « mot : » insécable
-const AFTER = /(«)[  ]/g;
+const BEFORE = /[ \u00A0]([;:!?\u00BB])/g;
+const AFTER = /(\u00AB)[ \u00A0]/g;
 
 function fixText(node) {
   const v = node.nodeValue;
-  if (!v || !/[;:!?»«]/.test(v)) return;
+  if (!v || !/[;:!?\u00AB\u00BB]/.test(v)) return;
   const nv = v.replace(BEFORE, NNBSP + "$1").replace(AFTER, "$1" + NNBSP);
   if (nv !== v) node.nodeValue = nv;
 }
