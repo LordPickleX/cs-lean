@@ -21,7 +21,7 @@ const wheel = `
   }).join("")}
   <circle cx="110" cy="110" r="22" fill="var(--surface)"/>
   <path d="M110 98 a12 12 0 1 1 -11.5 8.5" fill="none" stroke="var(--heading)" stroke-width="3" stroke-linecap="round"/>
-  <path d="M95 101 l4 6 l5 -5" fill="none" stroke="var(--heading)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M93.5 109 l5.5 -6.5 l5.5 6" fill="none" stroke="var(--heading)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>`;
 
 const STEPS = [
