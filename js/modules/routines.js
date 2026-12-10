@@ -115,7 +115,17 @@ export const module = {
         ${(() => { const STEPS = [["0–1", "Ouvrir", "Debout, à l'heure, devant le tableau, chronomètre visible.", 1], ["1–6", "Indicateurs", "Toujours dans l'ordre S-Q-D-C ; on ne commente que les écarts.", 5],
             ["6–10", "Problèmes du jour", "Le problème, sa cause immédiate, son porteur. Les sujets longs sortent.", 4], ["10–13", "Plan d'actions", "Les actions échues d'abord, puis les nouvelles : un porteur, une date.", 3],
             ["13–15", "Conclure", "Relire les engagements, annoncer le prochain rendez-vous.", 2]];
-          return `<div class="aic-time">${STEPS.map(([m, t, d, w]) => `<div class="aic-seg"><span class="mono">${m} min</span><strong>${t}</strong><small>${d}</small></div>`).join("")}</div>`; })()}
+          let t0 = 0; const segs = STEPS.map(([m, t, d, w], i) => { const a = t0; t0 += w; return { a, b: t0, m, t, d, i }; });
+          const pct = (v) => (v / 15 * 100).toFixed(2);
+          return `<div class="aic-tl" role="img" aria-label="Ligne de temps d'une réunion de 15 minutes, en cinq étapes">
+            <div class="aic-ticks">${[0, ...segs.map((g) => g.b)].map((v) => `<span style="left:${pct(v)}%">${v}</span>`).join("")}</div>
+            <div class="aic-bar">${segs.map((g) => `<span class="aic-c${g.i}" style="left:${pct(g.a)}%;width:${pct(g.b - g.a)}%">${g.i + 1}</span>`).join("")}</div>
+            <svg class="aic-links" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true">${segs.map((g) => {
+              const x1 = (g.a + g.b) / 2 / 15 * 100, x2 = (g.i + .5) * 20;
+              return `<path class="aic-c${g.i}" d="M${x1.toFixed(2)} 0 C ${x1.toFixed(2)} 18, ${x2} 12, ${x2} 30" vector-effect="non-scaling-stroke"/>`; }).join("")}</svg>
+          </div>
+        <div class="aic-time">${segs.map((g) => `<div class="aic-seg aic-c${g.i}"><span class="aic-mini" aria-hidden="true"><i style="left:${pct(g.a)}%;width:${pct(g.b - g.a)}%"></i></span>
+          <span class="aic-sh"><b>${g.i + 1}</b><span class="mono">${g.m} min</span></span><strong>${g.t}</strong><small>${g.d}</small></div>`).join("")}</div>`; })()}
         <h3>Pourquoi une AIC s'éteint</h3>
         <div class="grid grid-2">
           ${[["Une réunion d'information", "Le chef lit, personne ne décide : on cesse de venir."], ["Des actions non suivies", "Les problèmes reviennent, l'équipe arrête de les remonter."],
