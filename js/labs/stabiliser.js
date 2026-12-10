@@ -378,7 +378,7 @@ export function mountTunnel(root) {
       ${[0, 10, 20, 30].map((d) => `<text x="${X(d)}" y="232" text-anchor="middle" font-size="11" fill="var(--text-2)">j${d}</text>`).join("")}
       <path d="M44 ${Y(LIMIT)} H${W - 12}" stroke="var(--waste)" stroke-dasharray="5 4" stroke-width="1.2"/><text x="${W - 14}" y="${Y(LIMIT) - 5}" text-anchor="end" font-size="11" fill="var(--waste)">seuil 3 %</text>
       <rect x="${X(START)}" y="20" width="${X(detect) - X(START)}" height="194" fill="var(--slate)" opacity=".1"/>
-      <text x="${(X(START) + X(detect)) / 2}" y="34" text-anchor="middle" font-size="11" font-weight="700" fill="var(--heading)">${detect - START > 2 ? "dans le noir" : ""}</text>
+      <text x="${X(START) + 6}" y="34" text-anchor="start" font-size="11" font-weight="700" fill="var(--heading)">${detect - START > 2 ? "dans le noir" : ""}</text>
       <path d="M${X(0)} ${Y(BASE)} L${X(DAYS)} ${Y(BASE)} L${pts.reverse().join(" L")} Z" fill="var(--waste)" opacity=".16"/>
       <polyline points="${pts.reverse().join(" ")}" fill="none" stroke="var(--waste)" stroke-width="2.5" class="tunnel-line"/>
       ${checks.map((d) => `<g><circle cx="${X(d)}" cy="214" r="${k === 1 ? 2.2 : 5}" fill="${d === detect ? "var(--va)" : "var(--slate)"}"/></g>`).join("")}

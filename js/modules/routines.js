@@ -3,13 +3,14 @@ import { mountTunnel, mountBadAic, mountAicBoard } from "../labs/stabiliser.js";
 import { mountClassifier } from "../labs/classify.js";
 import { mountModuleQuiz } from "../moduleQuiz.js";
 
+// Du terrain (en haut, le plus large) à la direction (en bas), comme dans le schéma du cours.
 const LEVELS = [
-  ["Direction générale", "Revue stratégique", "trimestre, année"],
-  ["Direction d'usine", "Réunion mensuelle de production", "mois"],
-  ["Responsables d'ateliers", "Réunion hebdomadaire", "semaine"],
-  ["Chefs d'équipe", "Réunion quotidienne de production", "jour"],
-  ["Animateurs d'équipe", "Point d'animateurs (power meeting)", "jour"],
-  ["Opérateurs", "Réunion du matin (morning meeting)", "début de poste"],
+  ["Members", "Agents de production, opérateurs", "Morning meeting", "début de poste"],
+  ["Team leaders (5M)", "Animateurs d'équipe", "Power meeting", "chaque jour"],
+  ["Group leaders (3TL)", "Chefs d'équipe", "Daily production meeting", "chaque jour"],
+  ["Area manager", "Responsables d'ateliers", "Weekly meeting", "chaque semaine"],
+  ["General manager", "Direction d'usine", "Monthly production meeting", "chaque mois"],
+  ["BU president", "Direction générale", "Strategic review", "trimestre, année"],
 ];
 
 export const module = {
@@ -40,9 +41,18 @@ export const module = {
       id: "niveaux", title: "Une routine par niveau",
       html: `
         <p class="intro">Dans le modèle Toyota, chaque niveau de l'organisation a sa routine. <strong>Du terrain à la direction, la fréquence diminue et l'horizon s'allonge.</strong></p>
-        <div class="ladder">
-          <div class="ladder-arrows" aria-hidden="true"><span>↑ Remontée des problèmes</span><span>↓ Soutien du management</span></div>
-          <ol class="ladder-list">${LEVELS.map(([n, r, f], i) => `<li style="--w:${58 + i * 8.4}%"><strong>${n}</strong><span>${r}</span><small>${f}</small></li>`).join("")}</ol>
+        <div class="tp" role="img" aria-label="Pyramide inversée des routines : du terrain en haut à la direction en bas. Les problèmes remontent du terrain vers la direction ; le management soutient le terrain en retour.">
+          <div class="tp-arrow tp-down"><span>Remontée des problèmes</span></div>
+          <ol class="tp-list">${LEVELS.map(([en, fr, r, f], i) => `<li style="--w:${100 - i * 6}%" class="${i % 2 ? "tp-dark" : ""}">
+            <small class="tp-en">${en}</small><strong>${fr}</strong><span>${r} · ${f}</span></li>`).join("")}</ol>
+          <div class="tp-arrow tp-up"><span>Soutien du management</span></div>
+        </div>
+        <p class="tp-caption">Terrain en haut, direction en bas : du terrain à la direction, la fréquence diminue et l'horizon s'allonge.</p>
+        <div class="grid grid-2 tp-legend">
+          <div class="card"><span class="eyebrow" style="color:var(--waste)">↓ Remontée des problèmes</span><p style="margin:0">Un problème que le terrain ne peut pas régler
+          passe de routine en routine, vers la direction, jusqu'au niveau capable de le traiter.</p></div>
+          <div class="card"><span class="eyebrow">↑ Soutien du management</span><p style="margin:0">En retour, chaque niveau de management est au service
+          de celui du dessus : il apporte décisions, moyens et aide pour que le terrain produise.</p></div>
         </div>
         <div class="callout"><p><strong>Quand escalader ?</strong> Un problème monte d'un niveau quand le niveau actuel n'a <strong>ni le périmètre, ni les moyens, ni le pouvoir</strong>
         de le traiter. Le reste se règle là où il apparaît, le plus vite possible.</p></div>
