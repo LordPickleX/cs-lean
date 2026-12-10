@@ -348,12 +348,12 @@ export function mountWedge(root) {
    Routines · 1. L'effet tunnel
    ===================================================================== */
 export function mountTunnel(root) {
-  const DAYS = 30, START = 4, BASE = 2, SLOPE = 0.45, LIMIT = 3;   // rebuts en %, dérive à partir du jour 4
+  const DAYS = 30, START = 8, BASE = 2, SLOPE = 0.45, LIMIT = 3;   // rebuts en %, dérive à partir du jour 4
   const FREQ = [{ k: 30, l: "Mensuel" }, { k: 7, l: "Hebdo" }, { k: 1, l: "Quotidien" }];
   let f = 0;
   root.innerHTML = `
     <div class="lab-head"><span class="tag">Labo</span><h3>L'effet tunnel : combien coûte un point trop rare ?</h3></div>
-    <p class="muted">Au jour 4, un réglage dérive et le taux de rebut grimpe. On ne le voit qu'au <strong>prochain point de situation</strong>, puis la correction prend 2 jours. Choisis la fréquence des points.</p>
+    <p class="muted">Au jour 8, un réglage dérive et le taux de rebut grimpe. On ne le voit qu'au <strong>prochain point de situation</strong>, puis la correction prend 2 jours. Choisis la fréquence des points.</p>
     <div class="seg" role="group" aria-label="Fréquence des points" data-f>${FREQ.map((x, i) => `<button data-i="${i}" aria-pressed="${i === f}">${x.l}</button>`).join("")}</div>
     <svg viewBox="0 0 560 250" class="tunnel-svg" role="img" aria-label="Taux de rebut sur 30 jours" data-chart></svg>
     <div class="metrics" data-m></div>
@@ -390,7 +390,7 @@ export function mountTunnel(root) {
     const fb = root.querySelector("[data-fb]");
     fb.className = `yama-feedback ${k === 1 ? "ok" : "ko"}`;
     fb.innerHTML = k === 30 ? "<strong>L'effet tunnel :</strong> tout le mois dans le noir. La dérive s'aggrave jour après jour et coûte très cher avant d'être vue."
-      : k === 7 ? "Mieux, mais une semaine de dérive suffit à produire des centaines de rebuts. Le problème a eu le temps de grossir."
+      : k === 7 ? "Mieux, mais près d'une semaine de dérive suffit à produire une centaine de rebuts : le problème a eu le temps de grossir."
       : "<strong>Un point court chaque jour</strong> : l'écart est vu dès qu'il dépasse le seuil et traité tout de suite. C'est tout l'intérêt de l'AIC.";
   }
   root.querySelector("[data-f]").addEventListener("click", (e) => {
