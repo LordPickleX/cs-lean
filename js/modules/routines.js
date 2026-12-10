@@ -112,12 +112,10 @@ export const module = {
       html: `
         <div class="lab" data-lab="board"></div>
         <h3>Le déroulé type</h3>
-        <div class="aic-time">
-          ${[["0–1", "Ouvrir", "Debout, à l'heure, devant le tableau, chronomètre visible.", 1], ["1–6", "Indicateurs", "Toujours dans l'ordre S-Q-D-C ; on ne commente que les écarts.", 5],
+        ${(() => { const STEPS = [["0–1", "Ouvrir", "Debout, à l'heure, devant le tableau, chronomètre visible.", 1], ["1–6", "Indicateurs", "Toujours dans l'ordre S-Q-D-C ; on ne commente que les écarts.", 5],
             ["6–10", "Problèmes du jour", "Le problème, sa cause immédiate, son porteur. Les sujets longs sortent.", 4], ["10–13", "Plan d'actions", "Les actions échues d'abord, puis les nouvelles : un porteur, une date.", 3],
-            ["13–15", "Conclure", "Relire les engagements, annoncer le prochain rendez-vous.", 2]]
-            .map(([m, t, d, w]) => `<div class="aic-seg" style="--w:${w}"><span class="mono">${m} min</span><strong>${t}</strong><small>${d}</small></div>`).join("")}
-        </div>
+            ["13–15", "Conclure", "Relire les engagements, annoncer le prochain rendez-vous.", 2]];
+          return `<div class="aic-time">${STEPS.map(([m, t, d, w]) => `<div class="aic-seg"><span class="mono">${m} min</span><strong>${t}</strong><small>${d}</small></div>`).join("")}</div>`; })()}
         <h3>Pourquoi une AIC s'éteint</h3>
         <div class="grid grid-2">
           ${[["Une réunion d'information", "Le chef lit, personne ne décide : on cesse de venir."], ["Des actions non suivies", "Les problèmes reviennent, l'équipe arrête de les remonter."],

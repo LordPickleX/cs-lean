@@ -1140,11 +1140,11 @@ footer.site-footer { max-width: var(--max); margin: 0 auto; padding: 24px 20px 1
 .aic-h { font: 700 .75rem var(--font-title); letter-spacing: .06em; text-transform: uppercase; }
 .aic-row { display: flex; justify-content: space-between; gap: 8px; font-size: .82rem; border-top: 1px solid #e3e8eb; padding-top: 4px; flex-wrap: wrap; }
 .aic-row span:last-child { color: #5b6b74; }
-.aic-time { display: flex; gap: 4px; }
-.aic-seg { flex: var(--w) 1 0; min-width: 0; display: grid; gap: 2px; align-content: start; padding: 8px; border-radius: 8px; background: var(--surface-2); border-top: 4px solid var(--va); font-size: .85rem; }
+.aic-time { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+.aic-seg { min-width: 0; display: grid; gap: 2px; align-content: start; padding: 8px; border-radius: 8px; background: var(--surface-2); border-top: 4px solid var(--va); font-size: .85rem; }
 .aic-seg:nth-child(2) { border-top-color: var(--slate); } .aic-seg:nth-child(4) { border-top-color: var(--amber); }
 .aic-seg small { color: var(--text-2); font-size: .78rem; }
-@media (max-width: 760px) { .aic-time { flex-direction: column; } }
+@media (max-width: 760px) { .aic-time { grid-template-columns: 1fr; } }
 
 /* ---------- Chapitre 4 · Améliorer ---------- */
 .sp-tag { display: inline-block; font-style: normal; font: 700 .68rem var(--font-title); color: #fff; background: var(--slate); border-radius: 5px; padding: 1px 6px; margin-right: 6px; vertical-align: 1px; }
