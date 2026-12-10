@@ -10,8 +10,10 @@ import { houseSVG, bindHouse, houseLegend } from "./house.js";
 import { renderTools } from "./views/tools.js";
 import { renderFormulas } from "./views/formulas.js";
 import { renderFlashcards, buildCards } from "./views/flashcards.js";
+import { startFrenchTypo } from "./typo.js";
 
 const app = document.getElementById("app");
+startFrenchTypo(document.body);
 const moduleLoaders = {
   origines: () => import("./modules/origines.js"),
   maison: () => import("./modules/maison.js"),
