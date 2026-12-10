@@ -829,7 +829,7 @@ export const questions = [
     q: "Quels conseils s'appliquent au management visuel ?",
     o: ["Partir des objectifs pour définir les données à suivre", "Privilégier les graphiques", "Découper l'espace en zones et écrire petit", "Afficher toutes les données disponibles"],
     a: [0, 1, 2],
-    e: "« Graphique, graphique, graphique ! » : on part des objectifs, et pas l'inverse.",
+    e: "Les trois conseils du cours : « Graphique, graphique, graphique ! » ; partir des objectifs pour choisir les données, et pas l'inverse ; découper l'espace (graphiques, informations clés, une zone de brainstorming) et écrire petit, car la place au mur est limitée et tout doit y tenir. Afficher toutes les données noie l'essentiel.",
   },
   {
     id: "ro04", theme: "routines",
