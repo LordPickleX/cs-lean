@@ -1,5 +1,5 @@
 // Chapitre 4 « Améliorer » : labos des modules PDCA, A3 et SMED.
-import { esc } from "../util.js";
+import { esc, shuffle } from "../util.js";
 
 const fr = (n, d = 0) => Number(n).toLocaleString("fr-FR", { maximumFractionDigits: d });
 
@@ -331,5 +331,144 @@ export function mountChangeover(root) {
       Il reste à écrire le <strong>standard</strong> du nouveau changement, et à le mesurer de la même façon.`; }
   }
   root.querySelector("[data-reset]").addEventListener("click", () => { reset(); render(); root.querySelector("[data-fb]").className = "yama-feedback"; root.querySelector("[data-fb]").innerHTML = "Tout est revenu en interne."; });
+  render();
+}
+
+/* =====================================================================
+   PDCA · Associer chaque outil à son étape (glisser-déposer ou toucher)
+   ===================================================================== */
+/**
+ * @param {HTMLElement} root
+ * @param {{title: string, intro?: string, steps: {tag: string, t: string}[], tools: {t: string, a: number, why?: string}[]}} cfg
+ *   `a` est l'index (0…) de l'étape attendue ; une seule case par étape.
+ */
+export function mountToolMatch(root, cfg) {
+  const tools = shuffle(cfg.tools.map((x, i) => ({ ...x, id: i })));
+  const place = cfg.steps.map(() => null);          // place[étape] = id de l'outil
+  let sel = null, checked = false;
+
+  root.innerHTML = `
+    <div class="lab-head"><span class="tag">Exercice</span><h3>${esc(cfg.title)}</h3></div>
+    ${cfg.intro ? `<p class="muted">${cfg.intro}</p>` : ""}
+    <div class="tm-pool" data-pool aria-label="Outils à placer"></div>
+    <div class="tm-grid">
+      <div class="tm-h">Étape</div><div class="tm-h">Outil</div>
+      ${cfg.steps.map((s, i) => `<div class="tm-step"><span class="tm-id"><span class="sp-tag sp-${s.tag.toLowerCase()}">${s.tag}</span><b>${i + 1}</b></span><span>${esc(s.t)}</span></div>
+        <div class="tm-slot" data-slot="${i}" role="button" tabindex="0" aria-label="Étape ${i + 1} : déposer un outil ici"></div>`).join("")}
+    </div>
+    <div class="lab-controls">
+      <button class="btn btn-primary" data-act="check" disabled>Vérifier</button>
+      <button class="btn btn-ghost btn-sm" data-act="reset">Recommencer</button>
+      <span data-score class="mono"></span>
+    </div>`;
+  const pool = root.querySelector("[data-pool]");
+  const chip = (t) => `<button type="button" class="tm-chip${sel === t.id ? " sel" : ""}" data-id="${t.id}">${esc(t.t)}</button>`;
+
+  function render() {
+    const placed = new Set(place.filter((x) => x !== null));
+    const left = tools.filter((t) => !placed.has(t.id));
+    pool.innerHTML = left.length ? left.map(chip).join("")
+      : `<span class="tm-empty">Tous les outils sont placés${checked ? "" : " : vérifie"}.</span>`;
+    root.querySelectorAll("[data-slot]").forEach((el) => {
+      const i = +el.dataset.slot, id = place[i];
+      const t = tools.find((x) => x.id === id);
+      el.innerHTML = t ? chip(t) : `<span class="tm-ph">${sel !== null ? "Toucher pour déposer" : "Glisser un outil ici"}</span>`;
+      el.classList.toggle("filled", !!t);
+      el.classList.toggle("ready", sel !== null && !checked);
+      el.classList.remove("ok", "ko");
+      el.parentNode.querySelector(`[data-fb="${i}"]`)?.remove();
+    });
+    root.querySelector('[data-act="check"]').disabled = place.some((x) => x === null) || checked;
+    if (checked) showResult();
+  }
+
+  function drop(id, slot) {          // slot = index d'étape, ou null pour le réservoir
+    if (checked) return;
+    const from = place.indexOf(id);
+    if (from >= 0) place[from] = null;
+    if (slot !== null) {
+      if (place[slot] !== null && from >= 0) place[from] = place[slot];   // échange entre deux cases
+      place[slot] = id;
+    }
+    sel = null; render();
+  }
+
+  function showResult() {
+    let ok = 0;
+    root.querySelectorAll("[data-slot]").forEach((el) => {
+      const i = +el.dataset.slot, t = tools.find((x) => x.id === place[i]);
+      const good = t && t.a === i; ok += !!good;
+      el.classList.add(good ? "ok" : "ko");
+      const want = tools.find((x) => x.a === i);
+      el.insertAdjacentHTML("afterend", `<div class="tm-fb ${good ? "ok" : "ko"}" data-fb="${i}">${good ? "✓" : `✗ Ici : <strong>${esc(want.t)}</strong>.`} ${esc(want.why || "")}</div>`);
+    });
+    root.querySelector("[data-score]").innerHTML = `<span class="${ok === tools.length ? "result-ok" : ""}">${ok} / ${tools.length} bien placés</span>`;
+  }
+
+  // Toucher : sélectionner un outil, puis toucher une case (ou le réservoir pour le reprendre).
+  root.addEventListener("click", (e) => {
+    if (checked || dragged) { dragged = false; return; }
+    const c = e.target.closest(".tm-chip"), slot = e.target.closest("[data-slot]");
+    if (c && !slot) { sel = sel === +c.dataset.id ? null : +c.dataset.id; render(); return; }
+    if (slot) {
+      const i = +slot.dataset.slot;
+      if (sel !== null) drop(sel, i);
+      else if (c) drop(+c.dataset.id, null);          // toucher un outil placé le renvoie dans le réservoir
+      return;
+    }
+    if (e.target.closest("[data-pool]") && sel !== null) { sel = null; render(); }
+  });
+  root.addEventListener("keydown", (e) => {
+    const slot = e.target.closest?.("[data-slot]");
+    if (slot && (e.key === "Enter" || e.key === " ") && sel !== null) { e.preventDefault(); drop(sel, +slot.dataset.slot); }
+  });
+
+  // Glisser-déposer (souris et doigt) avec les Pointer Events.
+  let drag = null, dragged = false;
+  root.addEventListener("pointerdown", (e) => {
+    const c = e.target.closest(".tm-chip");
+    if (!c || checked || e.button > 0) return;
+    drag = { id: +c.dataset.id, el: c, x: e.clientX, y: e.clientY, ghost: null, over: null };
+    window.addEventListener("pointermove", move, { passive: false });
+    window.addEventListener("pointerup", end);
+    window.addEventListener("pointercancel", end);
+  });
+  function move(e) {
+    if (!drag) return;
+    if (!drag.ghost) {
+      if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) return;
+      const r = drag.el.getBoundingClientRect();
+      drag.ghost = drag.el.cloneNode(true);
+      drag.ghost.classList.add("tm-ghost");
+      Object.assign(drag.ghost.style, { width: `${r.width}px`, left: `${r.left}px`, top: `${r.top}px` });
+      drag.dx = e.clientX - r.left; drag.dy = e.clientY - r.top;
+      document.body.appendChild(drag.ghost);
+      drag.el.classList.add("dragging");
+    }
+    e.preventDefault();
+    drag.ghost.style.left = `${e.clientX - drag.dx}px`; drag.ghost.style.top = `${e.clientY - drag.dy}px`;
+    const under = document.elementFromPoint(e.clientX, e.clientY);
+    const target = under?.closest("[data-slot], [data-pool]");
+    const over = target && root.contains(target) ? target : null;
+    if (over !== drag.over) { drag.over?.classList.remove("over"); over?.classList.add("over"); drag.over = over; }
+  }
+  function end() {
+    window.removeEventListener("pointermove", move);
+    window.removeEventListener("pointerup", end);
+    window.removeEventListener("pointercancel", end);
+    if (!drag) return;
+    if (drag.ghost) {
+      drag.ghost.remove(); drag.el.classList.remove("dragging"); drag.over?.classList.remove("over");
+      dragged = true;
+      if (drag.over) drop(drag.id, drag.over.dataset.slot !== undefined ? +drag.over.dataset.slot : null);
+      setTimeout(() => { dragged = false; }, 0);
+    }
+    drag = null;
+  }
+
+  root.querySelector('[data-act="check"]').addEventListener("click", () => { checked = true; sel = null; render(); });
+  root.querySelector('[data-act="reset"]').addEventListener("click", () => {
+    place.fill(null); sel = null; checked = false; root.querySelector("[data-score]").textContent = ""; render();
+  });
   render();
 }

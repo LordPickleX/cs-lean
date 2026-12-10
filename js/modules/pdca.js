@@ -1,5 +1,5 @@
 // Module « Le PDCA » (Jour 2) : la roue de Deming, le mode pompier, PDCA ou DMAIC, la méthode en 7 étapes et sa boîte à outils.
-import { mountStepPath, mountPompier, mountCauseMatrix, efMatrixSVG, EF_IDEAS, mountPitfalls } from "../labs/ameliorer.js";
+import { mountStepPath, mountPompier, mountCauseMatrix, efMatrixSVG, EF_IDEAS, mountPitfalls, mountToolMatch } from "../labs/ameliorer.js";
 import { mountClassifier } from "../labs/classify.js";
 import { mountModuleQuiz } from "../moduleQuiz.js";
 
@@ -143,17 +143,18 @@ export const module = {
           title: "Le PDCA en 7 étapes", intro: "Touche chaque étape : la question à se poser et l'outil.", steps: STEPS,
           loop: "↺ Puis Do sur le terrain, et un nouveau tour de roue",
         });
-        mountClassifier(el.querySelector('[data-lab="tool"]'), {
+        mountToolMatch(el.querySelector('[data-lab="tool"]'), {
           title: "À quelle étape sert cet outil ?",
-          options: [1, 2, 3, 4, 5, 6, 7].map((n) => ({ v: String(n), label: `Étape ${n}` })),
-          items: [
-            { t: "QQOQCCP", a: "1", why: "Décrire le problème avec des faits." },
-            { t: "Objectif SMART", a: "2", why: "Fixer l'objectif." },
-            { t: "Diagramme d'Ishikawa", a: "3", why: "Classer les causes possibles par familles." },
-            { t: "Matrice de cause à effet", a: "4", why: "Choisir les causes à traiter en premier." },
-            { t: "Matrice efficacité-faisabilité", a: "5", why: "Prioriser les actions." },
-            { t: "Fiche indicateur : quoi, comment, cible", a: "6", why: "Préparer le Check." },
-            { t: "Standard au poste", a: "7", why: "L'Act : garder le gain." },
+          intro: "Glisse chaque outil sur son étape, ou touche un outil puis une case. Touche un outil placé pour le reprendre.",
+          steps: STEPS,
+          tools: [
+            { t: "QQOQCCP", a: 0, why: "Décrire le problème avec des faits." },
+            { t: "Objectif SMART", a: 1, why: "Fixer un objectif mesurable et daté." },
+            { t: "Diagramme d'Ishikawa", a: 2, why: "Classer les causes possibles par familles, puis creuser avec les 5 pourquoi." },
+            { t: "Matrice de cause à effet", a: 3, why: "Choisir les causes à traiter en premier." },
+            { t: "Matrice efficacité-faisabilité", a: 4, why: "Prioriser les actions." },
+            { t: "Fiche indicateur : quoi, comment, cible", a: 5, why: "Préparer le Check." },
+            { t: "Standard au poste", a: 6, why: "L'Act : garder le gain." },
           ],
         });
       },
