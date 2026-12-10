@@ -22,6 +22,9 @@ const moduleLoaders = {
   "5s": () => import("./modules/5s.js"),
   standard: () => import("./modules/standard.js"),
   routines: () => import("./modules/routines.js"),
+  pdca: () => import("./modules/pdca.js"),
+  a3: () => import("./modules/a3.js"),
+  smed: () => import("./modules/smed.js"),
 };
 
 /* ---------------- Thème ---------------- */

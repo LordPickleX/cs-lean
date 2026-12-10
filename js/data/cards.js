@@ -194,8 +194,62 @@ const routines = [
   ["Liste", "Les signes qu'une AIC va s'éteindre", "Une réunion d'information où personne ne décide, des actions non suivies, un encadrant absent sans suppléant, un tableau pas à jour."],
 ];
 
+const pdca = [
+  ["Notion", "Que signifient les quatre lettres du PDCA ?", "Plan (planifier), Do (faire), Check (vérifier), Act (agir : standardiser, partager, préparer le tour suivant)."],
+  ["Notion", "Les deux enjeux du PDCA", "Apprendre : résoudre des problèmes de plus en plus complexes. S'améliorer : développer l'autonomie de chaque collaborateur."],
+  ["Liste", "Pourquoi adopter le PDCA ?", "Une boucle courte (1 semaine à 2 mois), un outil simple, un système participatif, une culture itérative, tout le monde impliqué."],
+  ["Liste", "Le mode pompier : que se passe-t-il quand une phase manque ?", "Plan seul : de l'incantation. Plan + Do : on s'épuise sans vérifier. Sans Act : aucune conséquence tirée, le gain se perd."],
+  ["Liste", "Les deux usages du PDCA", "Suivre des actions simples (un PDCA par action du plan d'actions) ; mener un projet d'amélioration (4 phases, 7 étapes, un outil par étape)."],
+  ["Comparer", "PDCA ou DMAIC ?", "PDCA : projet simple, 1 à 3 mois, petite équipe d'un même service, peu de moyens. DMAIC : projet complexe, 6 à 9 mois, équipe élargie et transversale, enjeux majeurs."],
+  ["Liste", "Les 7 étapes du PDCA, dans l'ordre", "Décrire le problème, fixer l'objectif, trouver les causes racines, choisir les causes à traiter, choisir et planifier les actions, définir les indicateurs, définir les standards."],
+  ["Situation", "Quel outil pour chaque étape du PDCA ?", "1 QQOQCCP · 2 SMART · 3 brainstorming, Ishikawa, 5 pourquoi · 4 matrice de cause à effet · 5 matrice efficacité-faisabilité · 6 fiche indicateur · 7 standard."],
+  ["Notion", "Où se place le Do dans la méthode en 7 étapes ?", "Sur le terrain, après les étapes 1 à 5 (le Plan) : on met en œuvre, puis on mesure (étape 6, Check) et on déploie les standards (étape 7, Act)."],
+  ["Liste", "Les six règles d'or du brainstorming", "Penser librement ; toutes les idées ont la même valeur ; ne pas critiquer ; une idée = un post-it ; rebondir sur les idées des autres ; énoncer chaque idée."],
+  ["Liste", "Les quatre étapes du brainstorming", "Poser l'objectif et le sujet ; déballer les idées sans filtre ; regrouper en familles (diagramme d'affinité) ; supprimer les doublons."],
+  ["Méthode", "Matrice de cause à effet : notes et calcul", "Pondération des critères : 1, 3, 9. Corrélation de chaque cause : 0, 1, 3, 9. Total = somme des pondération × corrélation ; on retient les totaux les plus élevés."],
+  ["Calcul", "Pondérations 9, 3, 9 ; corrélations 9, 3, 3. Total ?", "9 × 9 + 3 × 3 + 9 × 3 = 81 + 9 + 27 = 117."],
+  ["Méthode", "Matrice efficacité-faisabilité : comment l'utiliser ?", "Définir d'abord l'échelle de cotation, puis chacun cote les idées. On lance les idées efficaces et faisables ; on écarte celles sans effet réel ou trop compliquées."],
+  ["Règle", "Ce qu'il faut pour chaque action du plan", "Un responsable, une échéance, au moins un indicateur (défini avant d'agir) et, à la fin, au moins un standard."],
+  ["Liste", "Une fiche indicateur contient…", "Quoi mesurer, comment, la situation initiale, la cible, la fréquence, le responsable et le lieu d'affichage."],
+  ["Liste", "Les cinq pièges classiques du PDCA", "Sauter à la solution ; agir sans cible ; tout déployer d'un coup ; réduire le Check à « objectif atteint ? » ; oublier l'Act."],
+  ["Liste", "Les cinq réflexes d'un PDCA efficace", "Partir du terrain ; un problème, un objectif ; chercher la cause racine ; peu d'actions, bien suivies ; boucler le cycle."],
+  ["Comparer", "La démarche Toyota en 8 étapes et le PDCA", "Clarifier, décomposer, fixer la cible, analyser la cause, développer des contre-mesures (Plan) ; mettre en œuvre (Do) ; suivre les résultats (Check) ; standardiser et partager (Act)."],
+];
+
+const a3 = [
+  ["Définition", "Qu'est-ce qu'un A3 ?", "Une seule feuille A3 (297 × 420 mm) qui fait apparaître le problème, sa description, son analyse et son plan d'actions, selon le PDCA."],
+  ["Pourquoi ?", "Pourquoi une seule feuille ?", "La surface limitée oblige à synthétiser et à utiliser des visuels, pour communiquer avec des personnes qui ne connaissent pas le sujet."],
+  ["Liste", "Les quatre objectifs de l'A3", "Aider à présenter un sujet ; structurer et clarifier la pensée de son auteur ; faciliter la compréhension des non-initiés ; obtenir le consensus dans la décision."],
+  ["Liste", "Les cases d'un A3, dans l'ordre", "Contexte, situation actuelle, objectif, analyse des causes (Plan) ; contre-mesures et plan d'actions (Do) ; suivi des résultats (Check) ; standardiser et partager (Act)."],
+  ["Notion", "Que met-on dans la case « situation actuelle » ?", "Le problème décrit avec des faits et des chiffres (QQOQCCP), si possible un graphique, résumé en une ou deux phrases."],
+  ["Notion", "Que met-on dans la case « suivi des résultats » ?", "Les indicateurs : situation initiale, cible, résultat obtenu. Si l'écart persiste, on cherche pourquoi. C'est le Check."],
+  ["Notion", "Que met-on dans la dernière case de l'A3 ?", "Ce qui devient le nouveau standard, à qui on le transmet (yokoten) et les points encore ouverts : l'Act."],
+  ["Piège", "Peut-on remplir la case « contre-mesures » avant l'analyse des causes ?", "Non : ce serait sauter à la solution. Les contre-mesures attaquent les causes retenues dans la colonne de gauche."],
+  ["Liste", "Ce qui fait un bon A3", "Une seule page, des visuels, des faits, des mots simples pour un lecteur non initié, construit avec le terrain, affiché et mis à jour."],
+];
+
+const smed = [
+  ["Définition", "Que signifie SMED ?", "Single Minute Exchange of Die : changer de série en moins de 10 minutes (un temps à un seul chiffre)."],
+  ["Notion", "Où commence et où finit le temps de changement ?", "De la dernière pièce bonne de la série précédente à la première pièce bonne, fabriquée à la bonne cadence, de la série suivante."],
+  ["Pourquoi ?", "Pourquoi réduire le temps de changement ?", "Pour produire en petites séries, donc en juste-à-temps et avec peu de stock, sans perdre de capacité."],
+  ["Comparer", "Demande supérieure ou inférieure à l'offre : quelles séries ?", "Demande > offre : séries longues pour amortir les changements. Demande < offre : séries courtes pour livrer en juste-à-temps, donc plus de changements."],
+  ["Liste", "Où passe le temps d'un changement ?", "Environ 50 % en essais et ajustements, 30 % en préparation et contrôle des matières et outils, 15 % en mesures et réglages, 5 % en montage et démontage."],
+  ["Comparer", "Opération interne ou externe ?", "Interne (OI) : seulement machine arrêtée, elle pèse sur le temps de changement. Externe (OE) : machine en marche, avant ou après, elle ne pèse plus sur l'arrêt."],
+  ["Liste", "Les 7 étapes du SMED", "Lancer le projet, enregistrer, dépouiller ; externaliser, réduire l'interne, réduire l'externe, traiter les problèmes difficiles."],
+  ["Liste", "Les trois questions pour externaliser une opération", "Peut-on le faire machine en route ? Avant la fin de la série précédente ? Après le démarrage de la suivante ? Un « oui » suffit."],
+  ["Liste", "Qui compose le groupe SMED ?", "Un chef de projet, un sponsor de la direction, 2 ou 3 régleurs, un représentant des méthodes ou de la maintenance."],
+  ["Règle", "Les règles de l'enregistrement", "Filmer si possible, après avoir informé (pourquoi, où sont gardées les images, qui les verra) ; travailler au rythme habituel, ni plus, ni moins."],
+  ["Notion", "Comment dépouille-t-on l'enregistrement ?", "En salle, avec les régleurs : lister les opérations, outils et temps ; regrouper les opérations homogènes ; classer et tracer un Pareto. Compter 2 à 3 fois la durée du film."],
+  ["Liste", "Réduire l'interne : les trois leviers", "Les réglages (positions standard, réglage sur l'outillage), les serrages (pas de filetage, un ou deux mouvements, sans outil), l'organisation (travail à plusieurs, panoplie)."],
+  ["Liste", "Réduire l'externe : comment ?", "Préparer et contrôler outils, pièces et matières avant l'arrêt ; ranger les outillages (panoplie, chariot) ; standardiser stockage et transport ; préparer à côté de la machine."],
+  ["Situation", "« Aller chercher le nouvel outillage au magasin » : interne ou externe ?", "Externe : on peut le faire avant la fin de la série précédente."],
+  ["Situation", "« Desserrer et sortir l'ancien outillage » : interne ou externe ?", "Interne : la machine doit être arrêtée. On la réduit avec des serrages rapides."],
+  ["Liste", "Le coût d'un changement de série", "Main-d'œuvre de changement + machine à l'arrêt + pièces d'essai + coût administratif. Le réduire rend les petites séries rentables."],
+  ["Piège", "Comment comparer un changement avant et après SMED ?", "Avec la même définition du début et de la fin, et la même mesure : seul le standard change."],
+];
+
 export const extraCards = [
   ...trs.map(([kind, front, back], i) => ({ id: `trs-x${i}`, theme: "trs-tpm", kind, front, back })),
-  ...[["origines", origines], ["maison", maison], ["juste-a-temps", jat], ["jidoka", jidoka], ["5s", cinqS], ["standard", standard], ["routines", routines]]
+  ...[["origines", origines], ["maison", maison], ["juste-a-temps", jat], ["jidoka", jidoka], ["5s", cinqS], ["standard", standard], ["routines", routines], ["pdca", pdca], ["a3", a3], ["smed", smed]]
     .flatMap(([theme, list]) => list.map(([kind, front, back], i) => ({ id: `${theme}-x${i}`, theme, kind, front, back }))),
 ];

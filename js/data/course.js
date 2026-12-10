@@ -34,9 +34,9 @@ export const chapters = [
     id: "ameliorer", num: 4, title: "Améliorer", days: "Jours 2 et 3",
     pitch: "Résoudre les problèmes avec méthode et réduire les temps de changement.",
     modules: [
-      { id: "pdca", title: "Le PDCA", status: "soon", summary: "La roue de Deming et la boîte à outils en 7 étapes." },
-      { id: "a3", title: "A3 et résolution de problème", status: "soon", summary: "Raconter un problème et sa solution sur une page." },
-      { id: "smed", title: "SMED", status: "soon", summary: "Changer de série en moins de dix minutes." },
+      { id: "pdca", title: "Le PDCA", status: "available", beta: true, duration: "45 min", summary: "La roue de Deming, le mode pompier et la méthode en 7 étapes, un outil par étape." },
+      { id: "a3", title: "A3 et résolution de problème", status: "available", beta: true, duration: "20 min", summary: "Tout un problème sur une feuille, du constat au standard, selon le PDCA." },
+      { id: "smed", title: "SMED", status: "available", beta: true, duration: "40 min", summary: "Séries courtes, opérations internes et externes : changer de série en moins de dix minutes." },
     ],
   },
   {

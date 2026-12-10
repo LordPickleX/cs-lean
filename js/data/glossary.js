@@ -52,6 +52,9 @@ export const glossary = [
   { t: "Ishikawa", d: "Diagramme de causes à effet (arêtes de poisson), par catégories de causes (5M).", m: "jidoka" },
   { t: "REX", d: "Retour d'expérience : partager les bonnes pratiques après un projet.", m: "pdca" },
   { t: "SMED", d: "Single Minute Exchange of Die : changement de série en moins de dix minutes.", m: "smed" },
+  { t: "Mode pompier", d: "Se précipiter sur les actions en sautant des phases du PDCA : Plan seul (incantation), sans Check (on s'épuise), sans Act (le gain se perd).", m: "pdca" },
+  { t: "Contre-mesure", d: "L'action menée contre une cause racine. On dit contre-mesure plutôt que solution : son effet reste à vérifier.", m: "pdca" },
+  { t: "Temps de changement de série", d: "Temps entre la dernière pièce bonne d'une série et la première pièce bonne, à la bonne cadence, de la série suivante.", m: "smed" },
   { t: "Opération interne / externe", d: "Interne : réalisée machine à l'arrêt. Externe : machine en marche, avant ou après le changement.", m: "smed" },
 
   // Standard

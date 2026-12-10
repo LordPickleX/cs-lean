@@ -19,7 +19,7 @@ const themeList = [
 
 // Termes du lexique déjà couverts par une carte « Outil » (même nom) : on ne garde que la carte outil, plus complète.
 const toolKey = (name) => name.split(/ \(| \/ | · /)[0].trim().toLowerCase();
-const COVERED_EXTRA = ["ishikawa"];
+const COVERED_EXTRA = ["ishikawa", "kaizen blitz", "yokoten"];
 // Modules disponibles : les cartes « Où se place… » ne portent que sur des outils déjà vus.
 const availableModules = new Set(chapters.flatMap((c) => c.modules).filter((m) => m.status === "available").map((m) => m.id));
 
