@@ -388,7 +388,7 @@ export function mountIshikawa(root) {
     <div class="scene-wrap" data-fish style="margin-bottom:14px"></div>
     <div class="sorter">
       ${items.map((c, i) => `<div class="sort-item" data-i="${i}"><span class="txt">${esc(c.t)}</span>
-        <div class="seg" role="group" aria-label="Catégorie">${MS.map((m) => `<button data-v="${m.v}" aria-pressed="false">${m.l}</button>`).join("")}</div><span class="fb"></span></div>`).join("")}
+        <div class="seg" role="group" aria-label="Catégorie" style="--cols:3">${MS.map((m) => `<button data-v="${m.v}" aria-pressed="false">${m.l}</button>`).join("")}</div><span class="fb"></span></div>`).join("")}
     </div>
     <div class="lab-controls"><button class="btn btn-primary" data-check disabled>Vérifier</button><span class="mono" data-score></span></div>
     <div class="callout slate" data-note hidden><p><strong>Diagramme complété :</strong> les ${CAUSES.length - items.length} autres remarques ont été ajoutées <em>en gris</em>.

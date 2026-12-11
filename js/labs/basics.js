@@ -60,7 +60,7 @@ export function mountSorter(root) {
       ${items.map((it, i) => `
         <div class="sort-item" data-i="${i}">
           <span class="txt">${esc(it.t)}</span>
-          <div class="seg" role="group" aria-label="Catégorie">
+          <div class="seg" role="group" aria-label="Catégorie" style="--cols:3">
             <button data-v="VA" aria-pressed="false">VA</button>
             <button data-v="NVA" aria-pressed="false">NVA</button>
             <button data-v="NVNE" aria-pressed="false">NVNE</button>

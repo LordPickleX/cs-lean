@@ -12,21 +12,37 @@ export function mountStepPath(root, { title, intro, steps, first = "Commence par
   root.innerHTML = `
     <div class="lab-head"><span class="tag">Schéma</span><h3>${esc(title)}</h3></div>
     ${intro ? `<p class="muted">${intro}</p>` : ""}
-    <div class="pr-path step-path" data-path></div><div data-detail></div>`;
+    <div class="step-path" data-path></div>
+    ${loop ? `<p class="pr-loop" aria-hidden="true">${loop}</p>` : ""}`;
+  const path = root.querySelector("[data-path]");
   function render() {
-    root.querySelector("[data-path]").innerHTML = steps.map((p, i) => `
-      <button class="pr-step${cur === i ? " on" : ""}${seen.has(i) ? " seen" : ""}" data-p="${i}" aria-pressed="${cur === i}">
-        <span class="pr-n">${i + 1}</span><span>${p.tag ? `<em class="sp-tag sp-${p.tag.toLowerCase()}">${p.tag}</em>` : ""}<strong>${esc(p.t)}</strong>${p.s ? `<br><small>${esc(p.s)}</small>` : ""}</span></button>`).join("")
-      + (loop ? `<span class="pr-loop" aria-hidden="true">${loop}</span>` : "");
+    path.innerHTML = steps.map((p, i) => `
+      <button class="pr-step${cur === i ? " on" : ""}${seen.has(i) ? " seen" : ""}" data-p="${i}" aria-pressed="${cur === i}" aria-expanded="${cur === i}">
+        <span class="pr-n">${i + 1}</span><span>${p.tag ? `<em class="sp-tag sp-${p.tag.toLowerCase()}">${p.tag}</em>` : ""}<strong>${esc(p.t)}</strong>${p.s ? `<br><small>${esc(p.s)}</small>` : ""}</span></button>`).join("");
     const p = steps[cur];
-    root.querySelector("[data-detail]").innerHTML = p
+    const detail = document.createElement("div");
+    detail.className = "step-detail";
+    detail.innerHTML = p
       ? `<div class="card pr-detail reveal"><span class="eyebrow">Étape ${cur + 1}${p.tag ? ` · ${p.tag}` : ""}</span><h4 style="margin:4px 0 6px">${esc(p.t)}</h4>${p.body}</div>`
-      : `<p class="muted" style="margin:10px 0 0">${first}</p>`;
+      : `<p class="muted" style="margin:0">${first}</p>`;
+    if (!p) { path.appendChild(detail); return; }
+    // Le détail s'ouvre juste sous la ligne de l'étape touchée (sous l'étape elle-même sur mobile).
+    const cols = getComputedStyle(path).gridTemplateColumns.split(" ").filter(Boolean).length || 1;
+    const after = Math.min(steps.length - 1, (Math.floor(cur / cols) + 1) * cols - 1);
+    path.children[after].after(detail);
   }
-  root.querySelector("[data-path]").addEventListener("click", (e) => {
+  path.addEventListener("click", (e) => {
     const b = e.target.closest("[data-p]"); if (!b) return;
-    cur = +b.dataset.p; seen.add(cur); render();
+    const i = +b.dataset.p;
+    cur = cur === i ? null : i; if (cur !== null) seen.add(cur);
+    render();
+    if (cur !== null) {
+      const d = path.querySelector(".step-detail"), r = d.getBoundingClientRect();
+      if (r.bottom > innerHeight) d.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
   });
+  let w = innerWidth;
+  addEventListener("resize", () => { if (cur !== null && innerWidth !== w && root.isConnected) { w = innerWidth; render(); } });
   render();
 }
 

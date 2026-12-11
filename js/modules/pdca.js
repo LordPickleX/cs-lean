@@ -75,7 +75,7 @@ export const module = {
         mountClassifier(el.querySelector('[data-lab="skip"]'), {
           title: "Quelle phase a été sautée ?",
           intro: "Six équipes racontent leur démarche. Laquelle est allée au bout du cycle ?",
-          options: [{ v: "d", label: "Il manque le Do" }, { v: "c", label: "Il manque le Check" }, { v: "a", label: "Il manque l'Act" }, { v: "ok", label: "Cycle complet", color: "var(--va)" }],
+          options: [{ v: "d", label: "Pas de Do" }, { v: "c", label: "Pas de Check" }, { v: "a", label: "Pas d'Act" }, { v: "ok", label: "Cycle complet", color: "var(--va)" }],
           items: [
             { t: "Un beau plan d'actions a été écrit il y a trois mois ; aucune action n'a commencé", a: "d", why: "Un Plan sans Do : c'est de l'incantation." },
             { t: "On a changé trois réglages cette semaine, sans mesurer le taux de rebut avant ni après", a: "c", why: "Sans Check, impossible de savoir ce qui a marché." },

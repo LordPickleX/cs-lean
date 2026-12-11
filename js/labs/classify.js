@@ -9,6 +9,8 @@ import { esc, shuffle } from "../util.js";
 export function mountClassifier(root, cfg) {
   const items = shuffle(cfg.items);
   const answers = {};
+  const maxLen = Math.max(...cfg.options.map((o) => o.label.length));
+  const cols = cfg.options.length === 3 && maxLen <= 12 ? 3 : Math.min(2, cfg.options.length);   // grille des choix sur mobile
   root.innerHTML = `
     <div class="lab-head"><span class="tag">${esc(cfg.tag || "Exercice")}</span><h3>${esc(cfg.title)}</h3></div>
     ${cfg.intro ? `<p class="muted">${cfg.intro}</p>` : ""}
@@ -16,7 +18,7 @@ export function mountClassifier(root, cfg) {
       ${items.map((it, i) => `
         <div class="sort-item" data-i="${i}">
           <span class="txt">${esc(it.t)}</span>
-          <div class="seg" role="group" aria-label="Catégorie">
+          <div class="seg" role="group" aria-label="Catégorie" style="--cols:${cols}">
             ${cfg.options.map((o) => `<button data-v="${esc(o.v)}" aria-pressed="false" ${o.color ? `style="--on:${o.color}"` : ""}>${esc(o.label)}</button>`).join("")}
           </div>
           <span class="fb"></span>
