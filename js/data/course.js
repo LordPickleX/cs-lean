@@ -27,15 +27,15 @@ export const chapters = [
     modules: [
       { id: "5s", title: "Les 5S", status: "available", duration: "35 min", summary: "Seiri, seiton, seiso, seiketsu, shitsuke : un poste où l'on trouve tout et où chaque écart se voit." },
       { id: "standard", title: "Le standard et TWI", status: "available", duration: "40 min", summary: "La cale de la roue, le travail standardisé, Job Instruction et Job Breakdown." },
-      { id: "routines", title: "Routines de management et AIC", status: "available", beta: true, duration: "35 min", summary: "Une routine par niveau, l'escalade des problèmes et l'AIC contre l'effet tunnel." },
+      { id: "routines", title: "Routines de management et AIC", status: "available", duration: "35 min", summary: "Une routine par niveau, l'escalade des problèmes et l'AIC contre l'effet tunnel." },
     ],
   },
   {
     id: "ameliorer", num: 4, title: "Améliorer", days: "Jours 2 et 3",
     pitch: "Résoudre les problèmes avec méthode et réduire les temps de changement.",
     modules: [
-      { id: "pdca", title: "Le PDCA", status: "available", beta: true, duration: "45 min", summary: "La roue de Deming, le mode pompier et la méthode en 7 étapes, un outil par étape." },
-      { id: "a3", title: "A3 et résolution de problème", status: "available", beta: true, duration: "20 min", summary: "Tout un problème sur une feuille, du constat au standard, selon le PDCA." },
+      { id: "pdca", title: "Le PDCA", status: "available", duration: "45 min", summary: "La roue de Deming, le mode pompier et la méthode en 7 étapes, un outil par étape." },
+      { id: "a3", title: "A3 et résolution de problème", status: "available", duration: "20 min", summary: "Tout un problème sur une feuille, du constat au standard, selon le PDCA." },
       { id: "smed", title: "SMED", status: "available", beta: true, duration: "40 min", summary: "Séries courtes, opérations internes et externes : changer de série en moins de dix minutes." },
     ],
   },
