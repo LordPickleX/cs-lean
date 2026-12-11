@@ -1213,10 +1213,10 @@ export const questions = [
   },
   {
     id: "pd14", theme: "pdca",
-    q: "Pourquoi Toyota parle-t-il de « contre-mesure » plutôt que de « solution » ?",
-    o: ["Parce que son effet reste à vérifier", "Parce qu'elle vise un concurrent", "Parce qu'elle n'est jamais standardisée", "Parce qu'elle ne traite que les symptômes"],
+    q: "Dans la démarche de résolution de problème de Toyota, l'étape 5 consiste à « développer des contre-mesures » contre les causes racines. Pourquoi parle-t-on de « contre-mesure » plutôt que de « solution » ?",
+    o: ["Parce que son effet reste à vérifier", "Parce qu'elle est décidée par la direction", "Parce qu'elle est choisie avant l'analyse des causes", "Parce qu'elle ne traite que les symptômes"],
     a: [0],
-    e: "Une contre-mesure est l'action menée contre une cause racine ; tant que le Check ne l'a pas confirmée, ce n'est pas encore une solution.",
+    e: "Une contre-mesure est l'action menée contre une cause racine. Tant que le Check n'a pas montré qu'elle marche, on ne peut pas encore parler de solution : c'est une hypothèse à vérifier.",
   },
   {
     id: "pd15", theme: "pdca",
