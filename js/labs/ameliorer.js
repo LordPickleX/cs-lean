@@ -64,7 +64,7 @@ export function mountPompier(root) {
   function render() {
     root.querySelector("[data-rows]").innerHTML = POMPIER.map((r, i) => `
       <button class="pomp-row${cur === i ? " on" : ""}" data-i="${i}" aria-pressed="${cur === i}">
-        <span class="pomp-n">${r.n}</span>
+        <span class="pomp-n">${r.n.replace(/ \+ /g, "\u00A0+\u00A0")}</span>
         <span class="pomp-letters">${"PDCA".split("").map((l, k) => `<i class="${r.on[k] ? "lit" : ""}">${l}</i>`).join("")}</span>
         <span class="pomp-go" aria-hidden="true">›</span>
       </button>`).join("");

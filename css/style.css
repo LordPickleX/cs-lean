@@ -1339,3 +1339,9 @@ table.data.toy td:first-child { min-width: 0; }
   .tm-ph { font-size: .72rem; }
 }
 p.pr-loop { margin: 10px 0 0; }
+@media (max-width: 560px) {
+  .pomp-row { grid-template-columns: minmax(0, 1fr) auto 14px; gap: 8px; padding: 8px 10px; }
+  .pomp-letters { gap: 4px; }
+  .pomp-letters i { width: 26px; height: 26px; font-size: .85rem; }
+  .pomp-n { font-size: .85rem; }
+}
