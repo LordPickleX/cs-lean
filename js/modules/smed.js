@@ -110,8 +110,11 @@ export const module = {
         <p class="muted">Un « oui » à l'une des trois questions : l'opération interne devient externe.</p>
         <div class="lab" data-lab="pit"></div>`,
       mount: (el) => mountClassifier(el.querySelector('[data-lab="pit"]'), {
-        title: "L'arrêt au stand : interne ou externe ?",
-        intro: "Pendant un arrêt au stand, la voiture immobilisée, c'est la machine arrêtée.",
+        title: "Le pitstop de Formule 1 : interne ou externe ?",
+        intro: `<strong>Le contexte :</strong> en course, la voiture quitte la piste et s'immobilise quelques secondes devant le stand de son équipe (le <em>pitstop</em>),
+          le temps de changer ses quatre roues, puis repart. Chaque seconde d'arrêt est perdue face aux concurrents.<br>
+          <strong>Le parallèle avec le SMED :</strong> la voiture immobilisée, c'est la machine arrêtée. Ce qui se fait pendant l'arrêt est <strong>interne</strong> ;
+          ce qui se fait avant son arrivée ou après son départ est <strong>externe</strong>.`,
         options: [{ v: "oi", label: "Interne", color: "var(--waste)" }, { v: "oe", label: "Externe", color: "var(--va)" }],
         items: [
           { t: "Préparer les pneus neufs, déjà chauffés, au bord de la voie", a: "oe", why: "Avant l'arrivée de la voiture : externe." },
