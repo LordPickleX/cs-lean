@@ -27,6 +27,10 @@ const moduleLoaders = {
   pdca: () => import("./modules/pdca.js"),
   a3: () => import("./modules/a3.js"),
   smed: () => import("./modules/smed.js"),
+  sipoc: () => import("./modules/sipoc.js"),
+  vsm: () => import("./modules/vsm.js"),
+  "takt-goulot": () => import("./modules/takt-goulot.js"),
+  "cas-vsm": () => import("./modules/cas-vsm.js"),
 };
 
 /* ---------------- Thème ---------------- */

@@ -93,4 +93,11 @@ export const glossary = [
   { t: "Temps utilisable", d: "Part du temps où l'étape est réellement disponible.", m: "takt-goulot" },
   { t: "État futur", d: "VSM cible, après élimination des gaspillages et traitement du goulot.", m: "cas-vsm" },
   { t: "Gemba walk", d: "Aller observer le processus sur le terrain pour recueillir les données de la VSM.", m: "vsm" },
+  { t: "État actuel", d: "La VSM du processus tel qu'il est aujourd'hui, validée par l'équipe avant toute recherche d'amélioration.", m: "vsm" },
+  { t: "Frise des temps", d: "En bas d'une VSM : les temps d'attente des stocks en haut, les temps de cycle en bas. Leur somme donne le lead time.", m: "vsm" },
+  { t: "Pastilles VA, NVNE, NVA", d: "Gommettes posées sous chaque étape et chaque stock d'une VSM : verte (valeur ajoutée), orange (non-valeur ajoutée nécessaire), rouge (non-valeur ajoutée).", m: "vsm" },
+  { t: "Supermarché", d: "Petit stock maîtrisé où l'étape aval vient se servir : le symbole d'un flux tiré sur une VSM.", m: "vsm" },
+  { t: "Contrainte", d: "Étape plus longue que le takt time : elle ne suit pas la demande du client. La plus longue des contraintes est le goulot.", m: "takt-goulot" },
+  { t: "Méthode Top-Down", d: "Calcul du lead time par la somme des temps de cycle et des temps de stock : précise, mais plus longue que la loi de Little.", m: "takt-goulot" },
+  { t: "Loi de Pareto", d: "Environ 80 % des effets viennent de 20 % des causes : dans une VSM, peu de gaspillages font l'essentiel du temps perdu.", m: "cas-vsm" },
 ];

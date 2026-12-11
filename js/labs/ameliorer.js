@@ -375,6 +375,7 @@ export function mountToolMatch(root, cfg) {
   const place = Array.from({ length: nSlots }, () => null);   // place[case] = id de l'élément
   const N = { pool: "Outils à placer", all: "Tous les outils sont placés", drop: "Glisser un outil ici", ...cfg.nouns };
   let sel = null, checked = false;
+  const fits = (t, i) => (Array.isArray(t.a) ? t.a.includes(i) : t.a === i);
 
   root.innerHTML = `
     <div class="lab-head"><span class="tag">Exercice</span><h3>${esc(cfg.title)}</h3></div>
@@ -427,9 +428,11 @@ export function mountToolMatch(root, cfg) {
     let ok = 0;
     root.querySelectorAll("[data-slot]").forEach((el) => {
       const i = +el.dataset.slot, t = tools.find((x) => x.id === place[i]);
-      const good = t && t.a === i; ok += !!good;
+      const good = t && fits(t, i); ok += !!good;
       el.classList.add(good ? "ok" : "ko");
-      const want = tools.find((x) => x.a === i);
+      // Plusieurs cases peuvent accepter le même élément (a = liste de cases) : on propose un élément encore mal placé.
+      const cands = tools.filter((x) => fits(x, i));
+      const want = good ? t : cands.find((x) => { const at = place.indexOf(x.id); return !(at >= 0 && fits(x, at)); }) || cands[0];
       el.insertAdjacentHTML("afterend", `<div class="tm-fb ${good ? "ok" : "ko"}" data-fb="${i}">${good ? "✓" : `✗ Ici : <strong>${esc(want.t)}</strong>.`} ${esc(want.why || "")}</div>`);
     });
     root.querySelector("[data-score]").innerHTML = `<span class="${ok === tools.length ? "result-ok" : ""}">${ok} / ${tools.length} bien placés</span>`;

@@ -43,10 +43,10 @@ export const chapters = [
     id: "cartographier", num: 5, title: "Cartographier", days: "Jours 3 et 4",
     pitch: "Dessiner la chaîne de valeur pour trouver où agir.",
     modules: [
-      { id: "sipoc", title: "SIPOC", status: "soon", summary: "Vue macro d'un processus : fournisseurs, entrées, processus, sorties, clients." },
-      { id: "vsm", title: "Value Stream Mapping", status: "soon", summary: "Cartographier les flux de matières et d'informations." },
-      { id: "takt-goulot", title: "Takt time, goulot et contraintes", status: "soon", summary: "Lead time, PCE, loi de Little et capacité du goulot." },
-      { id: "cas-vsm", title: "Étude de cas VSM", status: "soon", summary: "De l'état actuel à l'état futur, en 5 étapes." },
+      { id: "sipoc", title: "SIPOC", status: "available", beta: true, duration: "20 min", summary: "Vue macro d'un processus : fournisseurs, entrées, processus, sorties, clients, construits du centre vers les bords." },
+      { id: "vsm", title: "Value Stream Mapping", status: "available", beta: true, duration: "45 min", summary: "Cartographier les flux de matières et d'informations : 6 étapes, les symboles, les pastilles et le MIFA." },
+      { id: "takt-goulot", title: "Takt time, goulot et contraintes", status: "available", beta: true, duration: "45 min", summary: "Lead time (Top-Down et Little), en-cours, PCE, takt, goulot et Yamazumi." },
+      { id: "cas-vsm", title: "Étude de cas VSM", status: "available", beta: true, duration: "60 min", summary: "Moulfluid : de l'état actuel à l'état futur, en 5 étapes." },
     ],
   },
   {
