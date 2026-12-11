@@ -1345,3 +1345,12 @@ p.pr-loop { margin: 10px 0 0; }
   .pomp-letters i { width: 26px; height: 26px; font-size: .85rem; }
   .pomp-n { font-size: .85rem; }
 }
+
+/* ---------- A3 · remplir la feuille (glisser-déposer) ---------- */
+.a3-case { margin: 0 0 12px; font-size: .93rem; line-height: 1.55; }
+.a3-fill .a3-drop { display: grid; gap: 6px; padding: 8px; border-radius: 10px; border: 2px solid var(--border); background: var(--surface-2); }
+.a3-drop-h { display: flex; align-items: center; gap: 6px; font-size: .88rem; color: var(--heading); }
+.a3-drop-h .a3-ph { flex: none; }
+.a3-drop-h .pr-n { width: 22px; height: 22px; font-size: .75rem; }
+.a3-fill .tm-slot { min-height: 44px; }
+.a3-fill .tm-fb { margin: 0; padding: 0 2px; }

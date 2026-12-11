@@ -1,9 +1,35 @@
 // Module « A3 et résolution de problème » (Jour 1, référence) : tout un problème sur une feuille, selon le PDCA.
-import { mountA3Sheet, A3_BOXES } from "../labs/ameliorer.js";
+import { mountA3Sheet, A3_BOXES, mountToolMatch } from "../labs/ameliorer.js";
 import { mountClassifier } from "../labs/classify.js";
 import { mountModuleQuiz } from "../moduleQuiz.js";
 
-const SHORT = { contexte: "Contexte", actuel: "Situation", objectif: "Objectif", causes: "Causes", actions: "Actions", suivi: "Suivi", standard: "Standard" };
+// Cas fictif pour l'exercice « Remplir un A3 » : le récit, puis les morceaux à placer.
+const CASE = `Sur un site de 600 salariés, le restaurant d'entreprise jette beaucoup de repas. La direction lance un A3 : ce gaspillage coûte
+  <strong>environ 40 000 € par an</strong> et va à l'encontre des engagements environnementaux du site. L'équipe pèse les restes pendant
+  quatre semaines : <strong>18 % des repas préparés sont jetés</strong>, surtout le vendredi. Elle se fixe de <strong>descendre à 8 % d'ici fin juin</strong>,
+  à budget constant. Avec un Ishikawa et des 5 pourquoi, elle trouve trois causes : <strong>les menus sont annoncés trop tard, les effectifs du vendredi
+  sont mal prévus et les portions sont les mêmes pour tous</strong>. Le chef de cuisine met en place <strong>la réservation des repas la veille</strong> sur l'intranet,
+  pour le 15 mars. Chaque semaine, l'équipe <strong>trace le taux de repas jetés face à la cible</strong>. Une fois la cible atteinte, <strong>la fiche de prévision
+  des repas est mise à jour et transmise</strong> aux deux autres restaurants du groupe.`;
+const PIECES = [
+  { t: "40 000 € par an, contraire aux engagements environnementaux", a: 0, why: "Pourquoi le sujet compte : c'est le contexte." },
+  { t: "18 % des repas jetés, surtout le vendredi (pesées sur 4 semaines)", a: 1, why: "Des faits mesurés : la situation actuelle." },
+  { t: "De 18 % à 8 % de repas jetés d'ici fin juin, à budget constant", a: 2, why: "Chiffré, daté, réaliste : l'objectif SMART." },
+  { t: "Menus annoncés tard, effectifs du vendredi mal prévus, portions identiques", a: 3, why: "Les causes, trouvées avec l'Ishikawa et les 5 pourquoi." },
+  { t: "Réservation la veille sur l'intranet · chef de cuisine · 15 mars", a: 4, why: "Une contre-mesure avec un responsable et une date : le Do." },
+  { t: "Courbe hebdomadaire du taux de repas jetés face à la cible de 8 %", a: 5, why: "L'indicateur comparé à la cible : le Check." },
+  { t: "Fiche de prévision mise à jour et transmise aux autres restaurants", a: 6, why: "Standardiser et partager (yokoten) : l'Act." },
+];
+const fillBoard = () => {
+  const box = (b, i) => `<div class="a3-drop"><div class="a3-drop-h"><span class="a3-ph sp-${b.ph.toLowerCase()}">${b.ph}</span><span class="pr-n">${b.n}</span><strong>${b.t}</strong></div>
+    <div class="tm-slot" data-slot="${i}" role="button" tabindex="0" aria-label="Case ${b.n}, ${b.t} : déposer ici"></div></div>`;
+  return `<div class="a3-sheet a3-fill">
+    <div class="a3-title"><strong>Réduire le gaspillage des repas au restaurant d'entreprise</strong><span>Auteur : équipe restauration · version 1</span></div>
+    <div class="a3-cols">
+      <div class="a3-col"><span class="a3-col-h">Plan · comprendre</span>${A3_BOXES.map((b, i) => (b.side === "l" ? box(b, i) : "")).join("")}</div>
+      <div class="a3-col"><span class="a3-col-h">Do · Check · Act · agir</span>${A3_BOXES.map((b, i) => (b.side === "r" ? box(b, i) : "")).join("")}</div>
+    </div></div>`;
+};
 
 export const module = {
   id: "a3",
@@ -37,21 +63,14 @@ export const module = {
     {
       id: "remplir", title: "Remplir un A3",
       html: `
-        <p class="intro">Le restaurant d'entreprise d'un site jette trop de repas. Voici des morceaux de son A3, dans le désordre.</p>
+        <p class="intro">À toi de jouer : à partir d'un cas, remplis une feuille A3 case par case.</p>
         <div class="lab" data-lab="fill"></div>`,
-      mount: (el) => mountClassifier(el.querySelector('[data-lab="fill"]'), {
-        title: "Dans quelle case de l'A3 ?",
-        intro: "Exemple fictif. Place chaque élément dans sa case.",
-        options: A3_BOXES.map((b) => ({ v: b.id, label: `${b.n} · ${SHORT[b.id]}` })),
-        items: [
-          { t: "Le gaspillage coûte environ 40 000 € par an et contredit les engagements environnementaux du site", a: "contexte", why: "Pourquoi le sujet compte : c'est le contexte." },
-          { t: "18 % des repas préparés sont jetés, surtout le vendredi (pesées sur 4 semaines)", a: "actuel", why: "Des faits chiffrés et mesurés : la situation actuelle." },
-          { t: "Passer de 18 % à 8 % de repas jetés d'ici fin juin, à budget constant", a: "objectif", why: "Chiffré, daté, réaliste : l'objectif SMART." },
-          { t: "Menus annoncés trop tard, effectifs du vendredi mal prévus, portions identiques pour tous", a: "causes", why: "Les causes, issues de l'Ishikawa et des 5 pourquoi." },
-          { t: "Réservation des repas la veille sur l'intranet · chef de cuisine · 15 mars", a: "actions", why: "Une contre-mesure avec un responsable et une date : le Do." },
-          { t: "Courbe hebdomadaire du taux de repas jetés, face à la cible de 8 %", a: "suivi", why: "L'indicateur comparé à la cible : le Check." },
-          { t: "Fiche de prévision des repas mise à jour et transmise aux deux autres restaurants du groupe", a: "standard", why: "Standardiser et partager (yokoten) : l'Act." },
-        ],
+      mount: (el) => mountToolMatch(el.querySelector('[data-lab="fill"]'), {
+        title: "Remplis l'A3 du restaurant",
+        intro: "Lis le cas, puis glisse chaque morceau dans sa case de la feuille (ou touche un morceau, puis une case). Exemple fictif.",
+        before: `<div class="card a3-case"><span class="eyebrow">Le cas</span><p style="margin:0">${CASE}</p></div>`,
+        board: fillBoard(), slots: A3_BOXES.length, tools: PIECES,
+        nouns: { pool: "Morceaux à placer", all: "Tous les morceaux sont placés", drop: "Glisser un morceau ici" },
       }),
     },
     {

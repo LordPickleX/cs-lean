@@ -360,18 +360,21 @@ export function mountChangeover(root) {
  */
 export function mountToolMatch(root, cfg) {
   const tools = shuffle(cfg.tools.map((x, i) => ({ ...x, id: i })));
-  const place = cfg.steps.map(() => null);          // place[étape] = id de l'outil
+  const nSlots = cfg.slots ?? cfg.steps.length;
+  const place = Array.from({ length: nSlots }, () => null);   // place[case] = id de l'élément
+  const N = { pool: "Outils à placer", all: "Tous les outils sont placés", drop: "Glisser un outil ici", ...cfg.nouns };
   let sel = null, checked = false;
 
   root.innerHTML = `
     <div class="lab-head"><span class="tag">Exercice</span><h3>${esc(cfg.title)}</h3></div>
     ${cfg.intro ? `<p class="muted">${cfg.intro}</p>` : ""}
-    <div class="tm-pool" data-pool aria-label="Outils à placer"></div>
-    <div class="tm-grid">
+    ${cfg.before || ""}
+    <div class="tm-pool" data-pool aria-label="${esc(N.pool)}"></div>
+    ${cfg.board || `<div class="tm-grid">
       <div class="tm-h">Étape</div><div class="tm-h">Outil</div>
       ${cfg.steps.map((s, i) => `<div class="tm-step"><span class="tm-id"><span class="sp-tag sp-${s.tag.toLowerCase()}">${s.tag}</span><b>${i + 1}</b></span><span>${esc(s.t)}</span></div>
         <div class="tm-slot" data-slot="${i}" role="button" tabindex="0" aria-label="Étape ${i + 1} : déposer un outil ici"></div>`).join("")}
-    </div>
+    </div>`}
     <div class="lab-controls">
       <button class="btn btn-primary" data-act="check" disabled>Vérifier</button>
       <button class="btn btn-ghost btn-sm" data-act="reset">Recommencer</button>
@@ -384,11 +387,11 @@ export function mountToolMatch(root, cfg) {
     const placed = new Set(place.filter((x) => x !== null));
     const left = tools.filter((t) => !placed.has(t.id));
     pool.innerHTML = left.length ? left.map(chip).join("")
-      : `<span class="tm-empty">Tous les outils sont placés${checked ? "" : " : vérifie"}.</span>`;
+      : `<span class="tm-empty">${N.all}${checked ? "" : " : vérifie"}.</span>`;
     root.querySelectorAll("[data-slot]").forEach((el) => {
       const i = +el.dataset.slot, id = place[i];
       const t = tools.find((x) => x.id === id);
-      el.innerHTML = t ? chip(t) : `<span class="tm-ph">${sel !== null ? "Toucher pour déposer" : "Glisser un outil ici"}</span>`;
+      el.innerHTML = t ? chip(t) : `<span class="tm-ph">${sel !== null ? "Toucher pour déposer" : N.drop}</span>`;
       el.classList.toggle("filled", !!t);
       el.classList.toggle("ready", sel !== null && !checked);
       el.classList.remove("ok", "ko");
@@ -462,11 +465,24 @@ export function mountToolMatch(root, cfg) {
       drag.el.classList.add("dragging");
     }
     e.preventDefault();
+    drag.cx = e.clientX; drag.cy = e.clientY;
     drag.ghost.style.left = `${e.clientX - drag.dx}px`; drag.ghost.style.top = `${e.clientY - drag.dy}px`;
-    const under = document.elementFromPoint(e.clientX, e.clientY);
+    hover();
+    if (!drag.raf) drag.raf = requestAnimationFrame(autoScroll);
+  }
+  function hover() {
+    const under = document.elementFromPoint(drag.cx, drag.cy);
     const target = under?.closest("[data-slot], [data-pool]");
     const over = target && root.contains(target) ? target : null;
     if (over !== drag.over) { drag.over?.classList.remove("over"); over?.classList.add("over"); drag.over = over; }
+  }
+  // Près du haut ou du bas de l'écran, la page défile toute seule pour atteindre les cases hors champ.
+  function autoScroll() {
+    if (!drag?.ghost) return;
+    const edge = 80, y = drag.cy;
+    const v = y < edge ? -(edge - y) / 3 : y > innerHeight - edge ? (y - (innerHeight - edge)) / 3 : 0;
+    if (v) { scrollBy(0, v); hover(); }
+    drag.raf = requestAnimationFrame(autoScroll);
   }
   function end() {
     window.removeEventListener("pointermove", move);
@@ -474,6 +490,7 @@ export function mountToolMatch(root, cfg) {
     window.removeEventListener("pointercancel", end);
     if (!drag) return;
     if (drag.ghost) {
+      cancelAnimationFrame(drag.raf);
       drag.ghost.remove(); drag.el.classList.remove("dragging"); drag.over?.classList.remove("over");
       dragged = true;
       if (drag.over) drop(drag.id, drag.over.dataset.slot !== undefined ? +drag.over.dataset.slot : null);
