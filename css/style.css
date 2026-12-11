@@ -922,6 +922,7 @@ footer.site-footer { max-width: var(--max); margin: 0 auto; padding: 24px 20px 1
   .table-fit tr { display: grid; grid-template-columns: 1fr 1fr; column-gap: 10px; }
   .table-fit thead th:first-child { display: none; }
   .table-fit tbody th { grid-column: 1 / -1; border-bottom: 0; padding: 12px 4px 2px; }
+  .table-fit tbody tr > td:first-child:nth-last-child(n+3) { grid-column: 1 / -1; border-bottom: 0; padding: 12px 4px 2px; font-weight: 700; color: var(--heading); }
   .table-fit th, .table-fit td { padding: 6px 4px; font-size: .85rem; }
   .table-fit thead th { font-size: .7rem; }
 }
