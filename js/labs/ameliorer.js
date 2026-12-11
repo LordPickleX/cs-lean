@@ -292,20 +292,22 @@ const LEVERS = [
   { id: "prep", step: 6, t: "Chariot de changement", d: "Moule, outils et pièces préparés sur un chariot rangé à côté de la presse." },
 ];
 export function mountChangeover(root) {
-  let ext, on;
-  const reset = () => { ext = OPS.map(() => false); on = new Set(); };
+  let ext, on, fbAt = null;     // fbAt : où afficher la remarque (sous l'opération touchée, ou sous les leviers)
+  const reset = () => { ext = OPS.map(() => false); on = new Set(); fbAt = null; };
   reset();
   root.innerHTML = `
     <div class="lab-head"><span class="tag">Simulateur</span><h3>À toi de jouer : un changement de moule en moins de 10 minutes</h3></div>
     <p class="muted">Une presse à injecter change de moule. Aujourd'hui, <strong>tout se fait machine arrêtée</strong>.
     Étape 4 : bascule en externe ce qui peut l'être. Étapes 5 et 6 : active ensuite les leviers de réduction.</p>
     <div class="co-gauge" data-gauge></div>
+    <div class="ser-legend co-legend"><span><i style="background:var(--slate-2)"></i>Externe, avant l'arrêt</span><span><i style="background:var(--waste)"></i>Interne, machine arrêtée</span><span><i style="background:var(--nvne)"></i>Externe, après le redémarrage</span></div>
     <h4 class="co-h">Étape 4 · Interne ou externe ?</h4>
     <div class="co-ops" data-ops></div>
     <h4 class="co-h">Étapes 5 et 6 · Réduire</h4>
     <div class="co-levers" data-levers></div>
     <p class="yama-feedback" data-fb>Pour chaque opération, pose les trois questions : peut-on le faire machine en route ? Avant la fin de la série précédente ? Après le démarrage de la suivante ?</p>
     <div class="lab-controls"><button class="btn btn-ghost btn-sm" data-reset>Recommencer</button></div>`;
+  const fb = root.querySelector("[data-fb]");
   const dur = (o) => (o.lever && on.has(o.lever) ? o.d2 : o.d);
   function times() {
     let inner = 0, before = 0, after = 0;
@@ -317,14 +319,14 @@ export function mountChangeover(root) {
     const { inner, before, after } = times(), max = 81;
     const ok = inner < 10;
     root.querySelector("[data-gauge]").innerHTML = `
-      <div class="co-big ${ok ? "ok" : ""}"><span class="mono">${fr(inner, 1)} min</span><small>machine arrêtée (temps de changement)</small></div>
+      <div class="co-big ${ok ? "ok" : ""}"><span class="mono">${fr(inner, 1)} min</span><small>de machine arrêtée : le temps de changement</small></div>
       <div class="co-track">
         <span class="co-seg co-before" style="width:${before / max * 100}%" title="Externe avant"></span>
         <span class="co-seg co-inner" style="width:${inner / max * 100}%"></span>
         <span class="co-seg co-after" style="width:${after / max * 100}%" title="Externe après"></span>
         <span class="co-target" style="left:${before / max * 100 + 10 / max * 100}%"><em>10 min</em></span>
-      </div>
-      <div class="ser-legend"><span><i style="background:var(--slate-2)"></i>Externe, avant l'arrêt</span><span><i style="background:var(--waste)"></i>Interne, machine arrêtée</span><span><i style="background:var(--nvne)"></i>Externe, après le redémarrage</span></div>`;
+      </div>`;
+    fb.remove();
     root.querySelector("[data-ops]").innerHTML = OPS.map((o, i) => `
       <div class="co-op${ext[i] ? " is-ext" : ""}" data-i="${i}">
         <span class="co-t">${esc(o.t)}</span><span class="mono co-d">${dur(o)} min</span>
@@ -332,19 +334,33 @@ export function mountChangeover(root) {
       </div>`).join("");
     root.querySelector("[data-levers]").innerHTML = LEVERS.map((l) => `
       <button class="co-lever" data-l="${l.id}" aria-pressed="${on.has(l.id)}"><span class="eyebrow">Étape ${l.step}</span><strong>${l.t}</strong><small>${l.d}</small></button>`).join("");
+    // La remarque s'affiche juste sous ce qu'on vient de toucher, pour qu'on la voie sans défiler.
+    if (fbAt === null) root.querySelector("[data-ops]").before(fb);
+    else if (fbAt >= 0) root.querySelector(`[data-ops] [data-i="${fbAt}"]`).after(fb);
+    else root.querySelector("[data-levers]").after(fb);
   }
+  // La jauge reste visible sous l'en-tête (et la barre de sections sur mobile) pendant qu'on fait défiler l'exercice.
+  function stickTop() {
+    const bars = matchMedia("(max-width: 960px)").matches ? ".topbar, header, .toc" : ".topbar, header";   // sur PC, le sommaire est une colonne latérale
+    const top = [...document.querySelectorAll(bars)].filter((e) => getComputedStyle(e).position === "sticky")
+      .reduce((m, e) => Math.max(m, e.getBoundingClientRect().height + (parseFloat(getComputedStyle(e).top) || 0)), 0);
+    root.querySelector("[data-gauge]").style.top = `${top + 6}px`;
+  }
+  addEventListener("resize", () => { if (root.isConnected) stickTop(); });
   root.querySelector("[data-ops]").addEventListener("click", (e) => {
     const b = e.target.closest("button"); if (!b) return;
-    const i = +b.closest("[data-i]").dataset.i, o = OPS[i], fb = root.querySelector("[data-fb]");
+    const i = +b.closest("[data-i]").dataset.i, o = OPS[i];
+    fbAt = i;
     if (b.dataset.v === "ext") {
-      if (!o.ext) { fb.className = "yama-feedback ko"; fb.innerHTML = `<strong>Impossible :</strong> ${o.why} C'est une opération interne : on la <strong>réduira</strong> à l'étape 5.`; return; }
+      if (!o.ext) { fb.className = "yama-feedback ko"; fb.innerHTML = `<strong>Impossible :</strong> ${o.why} C'est une opération interne : on la <strong>réduira</strong> à l'étape 5.`; render(); return; }
       ext[i] = true; fb.className = "yama-feedback ok"; fb.innerHTML = `✓ ${o.q} L'opération passe en externe, <strong>${o.ext} l'arrêt</strong> : elle ne pèse plus sur le temps de changement.`;
     } else { ext[i] = false; fb.className = "yama-feedback"; fb.innerHTML = "L'opération repasse en interne."; }
     render(); done();
   });
   root.querySelector("[data-levers]").addEventListener("click", (e) => {
     const b = e.target.closest("[data-l]"); if (!b) return;
-    const id = b.dataset.l, fb = root.querySelector("[data-fb]");
+    const id = b.dataset.l;
+    fbAt = -1;
     on.has(id) ? on.delete(id) : on.add(id);
     const l = LEVERS.find((x) => x.id === id);
     fb.className = "yama-feedback"; fb.innerHTML = on.has(id)
@@ -353,12 +369,12 @@ export function mountChangeover(root) {
     render(); done();
   });
   function done() {
-    const { inner } = times(), fb = root.querySelector("[data-fb]");
+    const { inner } = times();
     if (inner < 10) { fb.className = "yama-feedback ok"; fb.innerHTML = `🎉 <strong>Changement en ${fr(inner, 1)} minutes</strong>, contre 81 au départ : moins de 10 minutes, c'est un SMED.
       Il reste à écrire le <strong>standard</strong> du nouveau changement, et à le mesurer de la même façon.`; }
   }
-  root.querySelector("[data-reset]").addEventListener("click", () => { reset(); render(); root.querySelector("[data-fb]").className = "yama-feedback"; root.querySelector("[data-fb]").innerHTML = "Tout est revenu en interne."; });
-  render();
+  root.querySelector("[data-reset]").addEventListener("click", () => { reset(); fb.className = "yama-feedback"; fb.innerHTML = "Tout est revenu en interne."; render(); });
+  render(); stickTop();
 }
 
 /* =====================================================================

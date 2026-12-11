@@ -1518,3 +1518,16 @@ p.pr-loop { margin: 10px 0 0; }
 .vsm-wrap { margin-bottom: 12px; }
 figure .cg-svg + figcaption { margin-top: 10px; }
 .lab .seg + [data-chart] { margin-top: 12px; }
+/* SMED · la jauge du temps d'arrêt reste visible pendant l'exercice */
+.co-gauge { position: sticky; z-index: 5; background: var(--surface); margin: 0 -10px 8px; padding: 8px 10px 12px; border-radius: 12px; box-shadow: var(--shadow); }
+.co-gauge .co-big { margin-bottom: 0; }
+.co-gauge .co-track { margin-top: 22px; }
+.co-legend { margin-bottom: 4px; }
+.co-ops .yama-feedback { margin: 2px 0 4px; }
+@media (max-width: 560px) { .co-gauge .co-big .mono { font-size: 1.4rem; } .co-gauge .co-big small { font-size: .8rem; } }
+@media (max-width: 560px) {
+  .co-gauge { padding: 6px 10px 8px; }
+  .co-gauge .co-big { gap: 6px; align-items: center; }
+  .co-gauge .co-big small { font-size: .72rem; line-height: 1.2; flex: 1; min-width: 0; }
+  .co-gauge .co-track { height: 16px; margin-top: 18px; }
+}
