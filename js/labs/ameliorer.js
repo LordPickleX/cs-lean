@@ -209,14 +209,25 @@ export function mountA3Sheet(root) {
       <div class="a3-col"><span class="a3-col-h">Plan · comprendre</span>${A3_BOXES.filter((b) => b.side === "l").map(box).join("")}</div>
       <div class="a3-col"><span class="a3-col-h">Do · Check · Act · agir</span>${A3_BOXES.filter((b) => b.side === "r").map(box).join("")}</div>`;
     const b = A3_BOXES.find((x) => x.n === cur);
-    root.querySelector("[data-detail]").innerHTML = b
+    const html = b
       ? `<div class="card pr-detail reveal"><span class="eyebrow">Case ${b.n} · ${b.ph === "P" ? "Plan" : b.ph === "D" ? "Do" : b.ph === "C" ? "Check" : "Act"}</span><h4 style="margin:4px 0 6px">${b.t}</h4><p style="margin:0">${b.d}</p></div>`
       : `<p class="muted" style="margin:10px 0 0">${seen.size === A3_BOXES.length ? "Tu as fait le tour de la feuille." : "Commence par la case 1."}</p>`;
+    // Sur mobile (une seule colonne), l'explication s'ouvre juste sous la case touchée ; sinon sous la feuille.
+    const cols = root.querySelector("[data-cols]");
+    const oneCol = getComputedStyle(cols).gridTemplateColumns.split(" ").filter(Boolean).length < 2;
+    root.querySelector("[data-detail]").innerHTML = b && oneCol ? "" : html;
+    if (b && oneCol) cols.querySelector(`[data-n="${b.n}"]`).insertAdjacentHTML("afterend", `<div class="a3-inline">${html}</div>`);
   }
   root.querySelector("[data-cols]").addEventListener("click", (e) => {
     const b = e.target.closest("[data-n]"); if (!b) return;
-    cur = +b.dataset.n; seen.add(cur); render();
+    const n = +b.dataset.n;
+    cur = cur === n ? null : n; if (cur !== null) seen.add(cur);
+    render();
+    const d = root.querySelector(".a3-inline, [data-detail] .pr-detail");
+    if (d && d.getBoundingClientRect().bottom > innerHeight) d.scrollIntoView({ behavior: "smooth", block: "nearest" });
   });
+  let w = innerWidth;
+  addEventListener("resize", () => { if (cur !== null && innerWidth !== w && root.isConnected) { w = innerWidth; render(); } });
   render();
 }
 
