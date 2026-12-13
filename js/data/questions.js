@@ -1537,13 +1537,6 @@ export const questions = [
     e: "Il peut être n'importe où dans le flux.",
   },
   {
-    id: "tg12", theme: "takt-goulot",
-    q: "Une étape a un temps de cycle de 6 s mais n'est utilisable que 50 % du temps. Le takt est de 10 s. Que conclure ?",
-    o: ["Elle se comporte comme une étape de 12 s : c'est une contrainte", "Elle est sous le takt, aucun problème", "Son temps effectif est de 3 s", "Elle ne peut pas être le goulot"],
-    a: [0],
-    e: "6 ÷ 0,5 = 12 s, au-dessus du takt de 10 s.",
-  },
-  {
     id: "tg13", theme: "takt-goulot",
     q: "Sur un Yamazumi, le goulot dépasse le takt, et la moyenne des étapes aussi. Que faire d'abord ?",
     o: ["Supprimer la NVA, puis rééquilibrer", "Seulement rééquilibrer les tâches", "Allonger le takt time", "Ajouter un stock devant le goulot"],
@@ -1623,7 +1616,7 @@ export const questions = [
   {
     id: "cv11", theme: "cas-vsm",
     q: "La capacité d'une usine est inférieure à la demande du client. Quelles actions peuvent y répondre ?",
-    o: ["Augmenter la capacité du goulot : temps utilisable, NVA supprimée, postes en parallèle", "Traiter aussi les autres contraintes et le transport", "Réduire seulement les stocks", "Allonger le takt time"],
+    o: ["Augmenter la capacité du goulot : NVA supprimée, postes en parallèle", "Traiter aussi les autres contraintes et le transport", "Réduire seulement les stocks", "Allonger le takt time"],
     a: [0, 1],
     e: "Réduire les stocks raccourcit le lead time, mais n'augmente pas la capacité.",
   },

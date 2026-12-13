@@ -88,18 +88,17 @@ export function mountMfDots(root) {
   });
 }
 
-/* Histogramme de l'état actuel : temps de cycle (bruts ou rapportés au temps utilisable), stocks en dessous, ligne de takt. */
+/* Histogramme de l'état actuel : temps de cycle, stocks en dessous, ligne de takt. */
 export function mountMfHisto(root) {
-  let eff = true, pick = null;
+  let pick = null;
   root.innerHTML = `
     <div class="lab-head"><span class="tag">Exercice</span><h3>L'histogramme de l'état actuel</h3></div>
     <p class="muted">Au-dessus de l'axe, le temps de cycle de chaque étape ; en dessous, les stocks (en minutes, à leur propre échelle). La ligne en pointillés est le takt time.
     <strong>Touche la barre du goulot.</strong></p>
-    <div class="seg" role="group" aria-label="Temps affiché" style="--cols:2"><button data-e="1" aria-pressed="true">C/T ÷ temps utilisable</button><button data-e="0" aria-pressed="false">C/T brut</button></div>
     <div data-chart></div>
     <div data-fb aria-live="polite"></div>`;
   const chart = root.querySelector("[data-chart]"), fb = root.querySelector("[data-fb]");
-  const val = (s) => (eff ? s.ct / (s.dispo / 100) : s.ct);
+  const val = (s) => s.ct;
   function render() {
     const v = STEPS.map(val), mx = Math.max(...v), g = v.indexOf(mx);
     const w = 28, gap = 10, x0 = 30, y0 = 150, sc = 120 / 16, ssc = 70 / 70;
@@ -124,18 +123,13 @@ export function mountMfHisto(root) {
     if (pick === null) { fb.innerHTML = ""; return; }
     const good = pick === g;
     fb.innerHTML = `<p class="yama-feedback ${good ? "ok" : "ko"}">${good ? "✓ Oui" : `✗ Non, c'est l'étape ${g + 1}`} :
-      ${eff ? `rapporté au temps utilisable, <strong>mouler le corps</strong> prend 7 ÷ 0,5 = <strong>14 s</strong> par raccord : c'est le goulot (capacité 25 200 ÷ 14 = 1 800 raccords par jour).
-        Sans tenir compte de sa disponibilité de 50 %, on aurait désigné la préparation de commande (12 s).`
-      : `en temps de cycle brut, <strong>préparer la commande</strong> (12 s) paraît le goulot. Mais l'étape 5 n'est utilisable que la moitié du temps : passe en « C/T ÷ temps utilisable ».`}
+      <strong>préparer la commande</strong> est l'étape la plus longue, avec <strong>12 s</strong> par raccord : c'est le goulot.
+      Il fixe la capacité de l'usine : 25 200 ÷ 12 = <strong>2 100 raccords par jour</strong>.
       Contraintes (au-dessus du takt) : ${v.map((x, i) => (x > TAKT ? i + 1 : null)).filter(Boolean).join(", ")}.</p>`;
   }
   const choose = (g) => { pick = +g.dataset.i; render(); };
   chart.addEventListener("click", (e) => { const g = e.target.closest(".go-bar"); if (g) choose(g); });
   chart.addEventListener("keydown", (e) => { const g = e.target.closest(".go-bar"); if (g && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); choose(g); } });
-  root.querySelector(".seg").addEventListener("click", (e) => {
-    const b = e.target.closest("[data-e]"); if (!b) return;
-    eff = b.dataset.e === "1"; root.querySelectorAll("[data-e]").forEach((x) => x.setAttribute("aria-pressed", x === b)); render();
-  });
   render();
 }
 
@@ -176,17 +170,17 @@ export function mountMfMuda(root) {
 /* État futur : un bac à sable pour dimensionner le processus et répondre (ou non) à la demande. */
 const WIP = [[1, "Actuels"], [0.5, "÷ 2"], [0.2, "÷ 5"]];
 const PROPOSAL = {
-  steps: [[1, 95, 1], [3, 95, 1], [4, 95, 1], [8, 90, 2], [7, 95, 2], [8, 95, 2], [4, 95, 1], [3, 95, 1], [2, 95, 1]],
+  steps: [[1, 1], [3, 1], [4, 1], [8, 2], [7, 2], [8, 2], [4, 1], [3, 1], [2, 1]],
   wip: 0.2, trucks: 2,
 };
 export function mountMfFuture(root) {
   let st, wip, trucks;
-  const reset = () => { st = STEPS.map((s) => ({ ct: s.ct, dispo: s.dispo, n: 1 })); wip = 1; trucks = 1; };
-  const proposal = () => { st = PROPOSAL.steps.map(([ct, dispo, n]) => ({ ct, dispo, n })); wip = PROPOSAL.wip; trucks = PROPOSAL.trucks; };
+  const reset = () => { st = STEPS.map((s) => ({ ct: s.ct, n: 1 })); wip = 1; trucks = 1; };
+  const proposal = () => { st = PROPOSAL.steps.map(([ct, n]) => ({ ct, n })); wip = PROPOSAL.wip; trucks = PROPOSAL.trucks; };
   reset();
   root.innerHTML = `
     <div class="lab-head"><span class="tag">Simulateur</span><h3>Dimensionner l'état futur</h3></div>
-    <p class="muted">Pour chaque étape, ajuste le temps de cycle (actions sur les muda), le temps utilisable et le nombre de postes en parallèle.
+    <p class="muted">Pour chaque étape, ajuste le temps de cycle (actions sur les muda) et le nombre de postes en parallèle.
     Réduis les en-cours et choisis le nombre de camions. Objectif : <strong>5 000 raccords par jour</strong>, soit un takt de 5,04&nbsp;s.</p>
     <div class="lab-controls" style="margin-top:0">
       <button class="btn btn-ghost btn-sm" data-act="reset">État actuel</button>
@@ -202,11 +196,11 @@ export function mountMfFuture(root) {
   const rowsEl = root.querySelector("[data-rows]");
   const stepper = (i, k, txt) => `<span class="stp"><button data-i="${i}" data-a="${k}-" aria-label="Moins">−</button><b>${txt}</b><button data-i="${i}" data-a="${k}+" aria-label="Plus">+</button></span>`;
   function render() {
-    const e = st.map((s) => s.ct / (s.dispo / 100) / s.n), mx = Math.max(...e), g = e.indexOf(mx);
-    rowsEl.innerHTML = `<div class="mf-row mf-head"><span>Étape</span><span>C/T</span><span>Utilisable</span><span>Postes</span><span>Temps effectif</span></div>` +
+    const e = st.map((s) => s.ct / s.n), mx = Math.max(...e), g = e.indexOf(mx);
+    rowsEl.innerHTML = `<div class="mf-row mf-head"><span>Étape</span><span>C/T</span><span>Postes</span><span>Temps par raccord</span></div>` +
       STEPS.map((s, i) => `<div class="mf-row${i === g ? " goulot" : ""}">
         <span class="mf-n"><b>${i + 1}</b> ${esc(s.n)}</span>
-        ${stepper(i, "ct", `${st[i].ct} s`)}${stepper(i, "dispo", `${st[i].dispo} %`)}${stepper(i, "n", `× ${st[i].n}`)}
+        ${stepper(i, "ct", `${st[i].ct} s`)}${stepper(i, "n", `× ${st[i].n}`)}
         <span class="mf-bar"><i style="width:${Math.min(100, (e[i] / 15) * 100)}%;background:${e[i] > TAKT ? (i === g ? "var(--waste)" : "var(--amber)") : "var(--va)"}"></i>
         <em class="mono">${fr(e[i], 2)} s</em><span class="mf-takt" style="left:${(TAKT / 15) * 100}%"></span></span>
       </div>`).join("");
@@ -227,7 +221,6 @@ export function mountMfFuture(root) {
     const b = e.target.closest("[data-a]"); if (!b) return;
     const s = st[+b.dataset.i], [k, sign] = [b.dataset.a.slice(0, -1), b.dataset.a.slice(-1) === "+" ? 1 : -1];
     if (k === "ct") s.ct = Math.max(1, Math.min(20, s.ct + sign));
-    if (k === "dispo") s.dispo = Math.max(50, Math.min(100, s.dispo + 5 * sign));
     if (k === "n") s.n = Math.max(1, Math.min(4, s.n + sign));
     root.querySelector("[data-prop-note]").innerHTML = "";
     render();
@@ -239,7 +232,7 @@ export function mountMfFuture(root) {
     proposal(); render();
     root.querySelector("[data-prop-note]").innerHTML = `<div class="card pr-detail reveal"><span class="eyebrow">Une piste parmi d'autres</span><ul style="margin:6px 0 0">
       <li><strong>Préparer la commande</strong> : le bon de travail va directement aux opérateurs, les bacs sont préparés en amont (12 → 4 s).</li>
-      <li><strong>Mouler le corps</strong> : la machine n'est plus prêtée à l'autre usine (50 → 95 %), et on double le moulage des joints et des corps.</li>
+      <li><strong>Mouler le joint et le corps</strong> : on double les postes de moulage ; la machine des corps n'est plus prêtée à l'autre usine.</li>
       <li><strong>Assembler</strong> : des standards clairs suppriment les reprises (10 → 8 s) ; un second poste en parallèle.</li>
       <li><strong>Contrôler</strong> : des critères standard accélèrent le contrôle (5 → 4 s).</li>
       <li><strong>Flux tiré</strong> en petits lots : en-cours divisés par 5. Un second camion par jour.</li></ul>

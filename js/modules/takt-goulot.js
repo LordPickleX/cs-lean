@@ -92,10 +92,7 @@ export const module = {
           Capacité = temps disponible ÷ temps du goulot.</p></div>
           <div class="card"><span class="eyebrow">Ses effets</span><p style="margin:0">Des attentes et des stocks <strong>en amont</strong>. Ses causes peuvent être techniques, organisationnelles ou humaines.</p></div>
         </div>
-        <div class="lab" data-lab="goulot"></div>
-        <div class="card info"><span class="eyebrow">Penser au temps utilisable</span><p style="margin:0">Une étape rapide mais souvent indisponible (pannes, machine partagée, absences)
-        peut être le vrai goulot. On compare alors au takt le temps de cycle <strong>rapporté au temps utilisable</strong> : une étape de 7 s utilisable 50 % du temps
-        se comporte comme une étape de 14 s.</p></div>`,
+        <div class="lab" data-lab="goulot"></div>`,
       mount: (el) => mountGoulot(el.querySelector('[data-lab="goulot"]')),
     },
     {

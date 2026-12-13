@@ -314,7 +314,6 @@ const taktC = [
   ["Formule", "Capacité d'un processus", "Temps disponible ÷ temps du goulot."],
   ["Définition", "Goulot (au sens de la VSM)", "La contrainte la plus longue : elle fixe la capacité de tout le processus."],
   ["Notion", "Les effets d'un goulot", "Des attentes et des stocks en amont. Ses causes peuvent être techniques, organisationnelles ou humaines."],
-  ["Piège", "Une étape de 7 s utilisable 50 % du temps", "Elle se comporte comme une étape de 14 s : on compare au takt le temps rapporté au temps utilisable."],
   ["Liste", "Construire un Yamazumi en 5 étapes", "Chronométrer les tâches ; les classer VA, NVNE, NVA ; les empiler par étape ; tracer le takt ; repérer le goulot et les étapes sous-chargées."],
   ["Règle", "Yamazumi : dans quel ordre agir ?", "D'abord supprimer la NVA, puis rééquilibrer : équilibrer seul ne suffit pas si la moyenne des étapes dépasse le takt."],
   ["Calcul", "Un goulot à 90 s : combien de pièces par heure ?", "3 600 ÷ 90 = 40 pièces par heure."],
@@ -331,7 +330,6 @@ const casC = [
   ["Liste", "Ce que montre l'histogramme de l'état actuel", "Les temps de cycle par étape, les stocks entre les étapes (à leur propre échelle) et la ligne du takt time."],
   ["Notion", "Pourquoi deux échelles sur l'histogramme ?", "Les stocks se comptent en minutes ou en heures, les étapes en secondes : une seule échelle écraserait les étapes."],
   ["Formule", "Durée de livraison d'une commande", "Lead time + quantité ÷ capacité journalière du goulot, plus le transport. Une approximation forte (ouverture, aléas)."],
-  ["Piège", "Désigner le goulot sur le temps de cycle brut", "Une étape souvent indisponible peut être le vrai goulot : on rapporte le temps de cycle au temps utilisable."],
   ["Notion", "Fixer une stratégie avant la chasse aux muda", "Choisir ses priorités (le goulot, le lead time…) pour ne pas se disperser."],
   ["Liste", "Le tableau d'identification des muda", "Étapes ; muda ; temps perdu. Puis, à l'étape 5 : actions et temps après amélioration."],
   ["Règle", "La loi de Pareto, pour chasser les muda", "Environ 80 % du temps gaspillé vient de 20 % des gaspillages : on traite d'abord ceux-là."],
@@ -341,7 +339,7 @@ const casC = [
   ["Situation", "Des lots entiers poussés vers l'aval sans attendre le besoin", "Surproduction, qui crée du stock."],
   ["Situation", "Des pièces reprises faute de standards clairs", "Défauts : écrire des standards et former au poste."],
   ["Liste", "Ce que l'on présente à l'étape 5", "La VSM future, l'histogramme futur, lead time et PCE futurs, la durée de livraison, le plan d'actions, les standards de poste."],
-  ["Règle", "La capacité est sous la demande : que faire ?", "Réduire les stocks ne suffit pas : traiter le goulot (temps utilisable, NVA, postes en parallèle), les autres contraintes et le transport."],
+  ["Règle", "La capacité est sous la demande : que faire ?", "Réduire les stocks ne suffit pas : traiter le goulot (NVA supprimée, postes en parallèle), les autres contraintes et le transport."],
   ["Règle", "Le management visuel pendant l'atelier", "Tout au mur, au stylo et au post-it : ce qui n'est pas sur le mur n'est pas vu."],
 ];
 

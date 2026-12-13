@@ -90,7 +90,7 @@ export const glossary = [
   { t: "SIPOC", d: "Fournisseurs, entrées, processus, sorties, clients : vue macro d'un processus.", m: "sipoc" },
   { t: "PCE", d: "Process Cycle Efficiency : Σ temps à valeur ajoutée ÷ lead time (dans la même unité).", m: "takt-goulot" },
   { t: "Temps de stock", d: "Temps passé en attente, en stock ou en transfert entre deux étapes.", m: "vsm" },
-  { t: "Temps utilisable", d: "Part du temps où l'étape est réellement disponible.", m: "takt-goulot" },
+  { t: "Temps utilisable", d: "Part du temps où l'étape est réellement disponible (pannes, machine partagée, absences) : une donnée de la boîte de données.", m: "vsm" },
   { t: "État futur", d: "VSM cible, après élimination des gaspillages et traitement du goulot.", m: "cas-vsm" },
   { t: "Gemba walk", d: "Aller observer le processus sur le terrain pour recueillir les données de la VSM.", m: "vsm" },
   { t: "État actuel", d: "La VSM du processus tel qu'il est aujourd'hui, validée par l'équipe avant toute recherche d'amélioration.", m: "vsm" },
