@@ -10,7 +10,7 @@ export const TAKT = OPEN_S / DEMAND;    // 5,04 s
 export const STEPS = [
   { n: "Réceptionner", ct: 1, dispo: 95, d: "L'opérateur réception / expédition réceptionne les plaques d'élastomère, les plaques de polyamide et les clips, signe le bordereau et répartit la marchandise." },
   { n: "Contrôler la matière", ct: 3, dispo: 95, d: "Le contrôleur analyse chaque plaque d'élastomère prédécoupée." },
-  { n: "Préparer la commande", ct: 12, dispo: 95, d: "Le chef d'équipe attend les plaques contrôlées, reçoit le bon de travail du responsable de production et le remet à l'opérateur de moulage." },
+  { n: "Préparer la commande", ct: 12, dispo: 95, d: "Le chef d'équipe attend les plaques d'élastomère contrôlées, reçoit le bon de travail du responsable de production et le remet à l'opérateur de moulage." },
   { n: "Mouler le joint", ct: 8, dispo: 90, d: "L'opérateur n° 1 insère les plaques d'élastomère dans la machine à mouler les joints." },
   { n: "Mouler le corps", ct: 7, dispo: 50, d: "Après l'étape 4 et l'accord du chef d'équipe, l'opérateur n° 2 moule les corps dans le polyamide." },
   { n: "Assembler", ct: 10, dispo: 95, d: "Les opérateurs d'assemblage réunissent joint, corps et clip." },
@@ -21,10 +21,10 @@ export const STEPS = [
 // En-cours en raccords équivalents : 1 plaque = 10 composants ; 1 lot = 10 raccords ; un jeu joint + corps + clip = 1 raccord.
 export const STOCKS = [
   { q: "10 plaques", t: 6, u: 100, d: "10 plaques d'élastomère attendent le contrôle." },
-  { q: "30 plaques", t: 70, u: 300, d: "30 plaques contrôlées attendent que le chef d'équipe les répartisse en bacs." },
-  { q: "20 plaques", t: 7, u: 200, d: "20 plaques contrôlées attendent le moulage." },
-  { q: "60 plaques", t: 70, u: 600, d: "60 plaques de polyamide attendent le moulage des corps." },
-  { q: "50 jeux", t: 9, u: 50, d: "50 joints, 50 corps et 50 clips attendent l'assemblage." },
+  { q: "30 plaques", t: 70, u: 300, d: "30 plaques d'élastomère contrôlées attendent que le chef d'équipe les répartisse en bacs." },
+  { q: "20 plaques", t: 7, u: 200, d: "20 plaques d'élastomère contrôlées attendent le moulage des joints." },
+  { q: "60 plaques", t: 70, u: 600, d: "60 plaques de polyamide, arrivées directement de la réception, attendent le moulage des corps." },
+  { q: "50 jeux", t: 9, u: 50, d: "50 joints (de l'étape 4), 50 corps (de l'étape 5) et 50 clips (de la réception) attendent l'assemblage." },
   { q: "20 raccords", t: 12, u: 20, d: "20 raccords attendent le contrôle." },
   { q: "30 raccords", t: 2, u: 30, d: "30 raccords contrôlés attendent l'emballage." },
   { q: "2 lots", t: 4, u: 20, d: "2 lots emballés attendent l'expédition." },
@@ -35,6 +35,9 @@ export const MF = {
   supplier: "Fournisseur", supSub: "plaques et clips", client: "Constructeur", cliSub: "100 000 / mois", plan: "Commercial · Achats",
   infoIn: "mail ou fax", infoOut: "fax, 1 j après", inTruck: "1 camion / semaine", outTruck: "1 camion / jour",
   planTo: 2, planLabel: "bon de travail", steps: STEPS, stocks: STOCKS, rows: [4, 5],
+  // Trois flux de matière : l'élastomère suit les étapes 1 à 4 ; le polyamide va de la réception au stock avant l'étape 5 ;
+  // les clips, de la réception au stock avant l'assemblage, où arrivent aussi les joints moulés.
+  cut: [3], feeds: [{ from: 0, to: 3 }, { from: 0, to: 4, label: "clips" }, { from: 3, to: 4, label: "joints" }], laneLabel: "polyamide et clips",
 };
 
 export const dataTableHTML = () => `
@@ -53,7 +56,7 @@ function mfNotes(k) {
   }
   if (k.startsWith("stock-")) {
     const i = +k.slice(6), s = STOCKS[i];
-    return `<span class="eyebrow">Stock entre les étapes ${i + 1} et ${i + 2}</span><p style="margin:4px 0 0">${esc(s.d)} Attente : <strong>${s.t} min</strong>, soit ${s.u} raccords équivalents.</p>`;
+    return `<span class="eyebrow">Stock avant l'étape ${i + 2}</span><p style="margin:4px 0 0">${esc(s.d)} Attente : <strong>${s.t} min</strong>, soit ${s.u} raccords équivalents.</p>`;
   }
   return {
     supplier: `<span class="eyebrow">Le fournisseur</span><p style="margin:4px 0 0">Il livre plaques d'élastomère, plaques de polyamide et clips <strong>une fois par semaine</strong>, et dépose les palettes sur le tarmac.</p>`,
@@ -63,6 +66,9 @@ function mfNotes(k) {
     info: `<span class="eyebrow">Le flux d'informations</span><p style="margin:4px 0 0">Commande du client par mail ou fax ; commande au fournisseur par fax, un jour après ; bon de travail vers l'atelier. Tout est manuel.</p>`,
     truckIn: `<span class="eyebrow">L'approvisionnement</span><p style="margin:4px 0 0">Un camion par semaine : la marchandise est déposée sur le tarmac.</p>`,
     truckOut: `<span class="eyebrow">La livraison</span><p style="margin:4px 0 0">Livraison en un jour, avec un camion de <strong>2 500 raccords</strong> qui passe une fois par jour.</p>`,
+    feeds: `<span class="eyebrow">Trois flux de matière</span><p style="margin:4px 0 0">Seul l'<strong>élastomère</strong> passe par le contrôle, la préparation et le moulage des joints.
+      Les <strong>plaques de polyamide</strong> vont de la réception au stock avant le moulage des corps ; les <strong>clips</strong>, de la réception au stock avant l'assemblage,
+      où arrivent aussi les <strong>joints</strong> moulés (sans passer par l'étape 5) et les corps.</p>`,
     time: `<span class="eyebrow">La frise des temps</span><p style="margin:4px 0 0">Stocks : 6 + 70 + 7 + 70 + 9 + 12 + 2 + 4 = <strong>180 min</strong>. Temps de cycle : 1 + 3 + 12 + 8 + 7 + 10 + 5 + 3 + 2 = <strong>51 s</strong>.</p>`,
   }[k] || "";
 }

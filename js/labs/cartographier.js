@@ -165,7 +165,9 @@ export const vsmSymbolsHTML = () => `
 /* =====================================================================
    VSM · générateur de carte (large : en lignes ; étroit : en colonne)
    d : { supplier, supSub, client, cliSub, plan, infoIn, infoOut, planTo, planLabel, inTruck, outTruck,
-         steps: [{ n, ct, dispo }], stocks: [{ q, t }] (entre l'étape i et i+1), rows: [nb d'étapes par ligne] }
+         steps: [{ n, ct, dispo }], stocks: [{ q, t }] (entre l'étape i et i+1), rows: [nb d'étapes par ligne],
+         cut: [k] (pas de flèche de l'étape k vers le stock k), feeds: [{ from, to, label }] (flux en dérivation : étape → stock),
+         laneLabel (texte du couloir de gauche, pour les dérivations depuis l'étape 1) }
    show : { steps, stocks, flux, time, dots } · dots : { steps: ["va"|"nvne"|"nva"], stocks: [...] }
    ===================================================================== */
 const DOT = { va: "var(--va)", nvne: "var(--amber)", nva: "var(--waste)" };
@@ -193,7 +195,8 @@ function defs(id) {
 }
 
 function vsmWide(d, show, dots) {
-  const BW = 118, G = 70, RH = 212, TOP = 138, id = ++uid;
+  const feeds = d.feeds || [], cut = new Set(d.cut || []), OX = feeds.length ? 18 : 0;
+  const BW = 118, G = 70, RH = feeds.length ? 248 : 212, TOP = 138, id = ++uid;
   const rows = d.rows || [d.steps.length];
   const pos = [], sp = [];
   let i = 0, maxX = 0;
@@ -210,7 +213,7 @@ function vsmWide(d, show, dots) {
   const W = maxX + 20, H = TOP + rows.length * RH - 20, n = d.steps.length;
   const last = pos[n - 1], lastC = last.x + BW / 2;
   const cliX = Math.min(W - 170, lastC - 75), PW = Math.max(130, String(d.plan).length * 7 + 28), px = (170 + cliX) / 2 - PW / 2;
-  let s = `<svg viewBox="0 0 ${W} ${H}" class="cg-svg vsm-svg" role="img" aria-label="Cartographie VSM : ${esc(d.supplier)}, ${n} étapes, ${esc(d.client)}">${defs(id)}`;
+  let s = `<svg viewBox="${-OX} 0 ${W + OX} ${H}" class="cg-svg vsm-svg" role="img" aria-label="Cartographie VSM : ${esc(d.supplier)}, ${n} étapes, ${esc(d.client)}">${defs(id)}`;
   // Le décor : fournisseur, client, planification.
   s += hot("supplier", `${factoryPath(20, 14, 150, 62)}<text x="95" y="56" text-anchor="middle" class="vsm-t b">${esc(d.supplier)}</text>${d.supSub ? `<text x="95" y="71" text-anchor="middle" class="vsm-t s">${esc(d.supSub)}</text>` : ""}`);
   s += hot("client", `${factoryPath(cliX, 14, 150, 62)}<text x="${cliX + 75}" y="56" text-anchor="middle" class="vsm-t b">${esc(d.client)}</text>${d.cliSub ? `<text x="${cliX + 75}" y="71" text-anchor="middle" class="vsm-t s">${esc(d.cliSub)}</text>` : ""}`);
@@ -237,7 +240,9 @@ function vsmWide(d, show, dots) {
     const g = sp[k];
     if (!g) return;
     const cx = (g.x0 + g.x1) / 2, st2 = d.stocks[k];
-    if (show.flux || show.stocks) {
+    if ((show.flux || show.stocks) && cut.has(k)) {
+      if (!g.lead) s += `<path d="M${cx + 18} ${g.y + 84}H${g.x1 - 3}" class="vsm-mat vsm-push" marker-end="url(#m${id})"/>`;
+    } else if (show.flux || show.stocks) {
       if (g.lead) {
         const p = pos[k];
         s += `<path d="M${p.x + BW} ${p.y + 84}H${p.x + BW + 20}V${p.y + 190}H8V${g.y + 84}H${g.x1 - 3}" class="vsm-mat vsm-push" marker-end="url(#m${id})"/>`;
@@ -249,11 +254,31 @@ function vsmWide(d, show, dots) {
       if (show.dots && dots) s += `<circle cx="${cx}" cy="${g.y + 103}" r="7.5" fill="${DOT[dots.stocks[k]]}" class="vsm-dot"/>`;
     }
   });
+  if (feeds.length && (show.flux || show.stocks)) {
+    const LX = 4, p0 = pos[0], mk = `class="vsm-mat vsm-push" marker-end="url(#m${id})"`;
+    let f = "", lo = 0;
+    feeds.forEach(({ from, to, label }) => {
+      const g = sp[to], cx = (g.x0 + g.x1) / 2;
+      if (from === 0) {
+        f += g.lead ? `<path d="M${p0.x} ${p0.y + 70}H${LX}V${g.y + 84}H${g.x1 - 3}" ${mk}/>`
+          : `<path d="M${p0.x} ${p0.y + 70}H${LX}V${g.y - 40}H${cx - 8}V${g.y + 2}" ${mk}/>`;
+        lo = Math.max(lo, g.lead ? g.y + 84 : g.y - 40);
+        if (label) f += `<text x="${cx - 14}" y="${g.y - 46}" text-anchor="end" class="vsm-t s">${esc(label)}</text>`;
+      } else {
+        const p = pos[from];
+        f += `<path d="M${p.x + BW} ${p.y + 84}H${p.x + BW + 20}V${g.y - 16}H${cx + 8}V${g.y + 2}" ${mk}/>`;
+        if (label) f += `<text x="${p.x + BW + 14}" y="${g.y - 22}" text-anchor="end" class="vsm-t s">${esc(label)}</text>`;
+      }
+    });
+    if (d.laneLabel) f += `<text transform="translate(-4 ${(p0.y + 70 + lo) / 2}) rotate(-90)" text-anchor="middle" class="vsm-t s">${esc(d.laneLabel)}</text>`;
+    s += hot("feeds", f);
+  }
   return `${s}</svg>`;
 }
 
 function vsmNarrow(d, show, dots) {
-  const W = 360, id = ++uid;
+  const W = 360, id = ++uid, feeds = d.feeds || [], cut = new Set(d.cut || []);
+  const L = feeds.length ? 30 : 10, R = feeds.length ? 186 : 200, PX = R - 30, sy = [], gy = [];
   let y = 108, s = "";
   s += hot("supplier", `${factoryPath(10, 12, 150, 62)}<text x="85" y="54" text-anchor="middle" class="vsm-t b">${esc(d.supplier)}</text>${d.supSub ? `<text x="85" y="69" text-anchor="middle" class="vsm-t s">${esc(d.supSub)}</text>` : ""}`);
   s += hot("plan", `<rect x="196" y="14" width="154" height="40" rx="6" class="vsm-box"/><text x="273" y="39" text-anchor="middle" class="vsm-t b">${esc(d.plan)}</text>`);
@@ -263,25 +288,42 @@ function vsmNarrow(d, show, dots) {
   }
   if (show.time) s += `<text x="300" y="${y - 12}" text-anchor="middle" class="vsm-t s">frise des temps</text>`;
   d.steps.forEach((st, k) => {
-    const lines = wrap(`${k + 1}. ${st.n}`, 24), h = 46 + 15 * lines.length;
+    const lines = wrap(`${k + 1}. ${st.n}`, feeds.length ? 19 : 24), h = 46 + 15 * lines.length;
+    sy[k] = { y, h };
     if (show.steps) {
-      s += hot(`step-${k}`, `<rect x="10" y="${y}" width="190" height="${h}" rx="6" class="vsm-box"/>
-        ${lines.map((l, j) => `<text x="22" y="${y + 20 + j * 15}" class="vsm-t b">${esc(l)}</text>`).join("")}
-        <path d="M10 ${y + h - 30}H200" class="vsm-line"/><text x="22" y="${y + h - 10}" class="vsm-t">C/T ${fr(st.ct, 1)} s · Dispo ${st.dispo} %</text>`);
+      s += hot(`step-${k}`, `<rect x="${L}" y="${y}" width="${R - L}" height="${h}" rx="6" class="vsm-box"/>
+        ${lines.map((l, j) => `<text x="${L + 12}" y="${y + 20 + j * 15}" class="vsm-t b">${esc(l)}</text>`).join("")}
+        <path d="M${L} ${y + h - 30}H${R}" class="vsm-line"/><text x="${L + 12}" y="${y + h - 10}" class="vsm-t">C/T ${fr(st.ct, 1)} s · Dispo ${st.dispo} %</text>`);
       if (show.time) s += hot("time", `<path d="M250 ${y}V${y + h}" class="vsm-ladder"/><text x="258" y="${y + h / 2 + 4}" class="vsm-t s">${fr(st.ct, 1)} s</text>`);
       if (show.dots && dots) s += `<circle cx="214" cy="${y + 16}" r="7" fill="${DOT[dots.steps[k]]}" class="vsm-dot"/>`;
     }
     y += h;
     if (k === d.steps.length - 1) return;
     const st2 = d.stocks[k], gh = st2 && show.stocks ? 64 : 28;
-    if (show.flux || show.stocks) s += `<path d="M170 ${y + 2}V${y + gh - 3}" class="vsm-mat vsm-push" marker-end="url(#m${id})"/>`;
+    gy[k] = y;
+    if (show.flux || show.stocks) s += `<path d="M${PX} ${y + (cut.has(k) ? 26 : 2)}V${y + gh - 3}" class="vsm-mat vsm-push" marker-end="url(#m${id})"/>`;
     if (show.stocks && st2) {
-      s += hot(`stock-${k}`, `${tri(40, y + 18)}<text x="66" y="${y + 30}" class="vsm-t s">${esc(st2.q)}</text><text x="66" y="${y + 46}" class="vsm-t sb">${tm(st2.t)}</text>`);
+      s += hot(`stock-${k}`, `${tri(L + 30, y + 18)}<text x="${L + 56}" y="${y + 30}" class="vsm-t s">${esc(st2.q)}</text><text x="${L + 56}" y="${y + 46}" class="vsm-t sb">${tm(st2.t)}</text>`);
       if (show.time) s += hot("time", `<path d="M250 ${y}H300V${y + gh}H250" class="vsm-ladder"/><text x="306" y="${y + gh / 2 + 4}" class="vsm-t s">${tm(st2.t)}</text>`);
       if (show.dots && dots) s += `<circle cx="214" cy="${y + 32}" r="7" fill="${DOT[dots.stocks[k]]}" class="vsm-dot"/>`;
     } else if (show.time && show.steps) s += `<path d="M250 ${y}V${y + gh}" class="vsm-ladder"/>`;
     y += gh;
   });
+  if (feeds.length && (show.flux || show.stocks)) {
+    const LX = 20, s0 = sy[0], mk = `class="vsm-mat vsm-push" marker-end="url(#m${id})"`;
+    let f = "", lo = 0;
+    feeds.forEach(({ from, to, label }) => {
+      const t = gy[to];
+      if (from === 0) { f += `<path d="M${L} ${s0.y + s0.h / 2}H${LX}V${t + 36}H${L + 18}" ${mk}/>`; lo = Math.max(lo, t + 36); }
+      else {
+        const p = sy[from];
+        f += `<path d="M${R} ${p.y + p.h - 16}H${R + 10}V${t + 20}H${PX + 4}" ${mk}/>`;
+        if (label) f += `<text x="${PX + 8}" y="${t + 40}" class="vsm-t s">${esc(label)}</text>`;
+      }
+    });
+    if (d.laneLabel) f += `<text transform="translate(13 ${(s0.y + s0.h / 2 + lo) / 2}) rotate(-90)" text-anchor="middle" class="vsm-t s">${esc(d.laneLabel)}</text>`;
+    s += hot("feeds", f);
+  }
   y += 34;
   if (show.flux) s += hot("truckOut", `<path d="M85 ${y - 32}V${y - 4}" class="vsm-mat" marker-end="url(#m${id})"/><text x="100" y="${y - 14}" class="vsm-t s">${esc(d.outTruck || "")}</text>`);
   s += hot("client", `${factoryPath(10, y, 150, 62)}<text x="85" y="${y + 42}" text-anchor="middle" class="vsm-t b">${esc(d.client)}</text>${d.cliSub ? `<text x="85" y="${y + 57}" text-anchor="middle" class="vsm-t s">${esc(d.cliSub)}</text>` : ""}`);
