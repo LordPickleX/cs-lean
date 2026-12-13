@@ -93,13 +93,15 @@ export const module = {
         mountCalcCheck(el.querySelector('[data-lab="kpi"]'), {
           title: "Les indicateurs de l'état actuel",
           intro: `<p class="muted" style="margin:0 0 10px">Pour Little, compte les en-cours en <strong>raccords équivalents</strong> (une plaque = 10 composants, un lot = 10 raccords,
-            un jeu joint + corps + clip = 1 raccord). Le débit est la capacité du goulot, l'étape au temps de cycle le plus long.</p>`,
+            un jeu joint + corps + clip = 1 raccord). N'oublie pas les en-cours <strong>dans les étapes</strong> elles-mêmes : environ <strong>43 raccords équivalents</strong>
+            (une plaque de 10 en cours à chacune des étapes 2 à 5, plus quelques raccords aux postes suivants). Le débit est la capacité du goulot, l'étape au temps de cycle le plus long.</p>`,
           rows: [
             { label: "Lead time par la somme des temps", unit: "min", ans: 180.85, tol: 0.5, sol: "Σ C/T = 51 s ≈ 0,85 min ; 180 + 0,85 ≈ <strong>181 min</strong>." },
             { label: "Ce lead time, en jours", unit: "j", ans: 0.43, tol: 0.011, sol: "181 ÷ 420 ≈ <strong>0,43 jour</strong>." },
-            { label: "En-cours total", unit: "raccords", ans: 1320, tol: 0.5, sol: "100 + 300 + 200 + 600 + 50 + 20 + 30 + 20 = <strong>1 320 raccords</strong> équivalents." },
+            { label: "En-cours dans les stocks", unit: "raccords", ans: 1320, tol: 0.5, sol: "100 + 300 + 200 + 600 + 50 + 20 + 30 + 20 = <strong>1 320 raccords</strong> équivalents (une plaque = 10, un lot = 10)." },
+            { label: "En-cours total, stocks et étapes", unit: "raccords", ans: 1363, tol: 3, sol: "1 320 dans les stocks + environ 43 dans les étapes = <strong>1 363 raccords</strong> équivalents." },
             { label: "Capacité du goulot", unit: "/ jour", ans: 2100, tol: 1, sol: "Préparer la commande, l'étape la plus longue : 12 s par raccord. 25 200 s ÷ 12 = <strong>2 100 raccords par jour</strong>." },
-            { label: "Lead time par la loi de Little", unit: "j", ans: 0.63, tol: 0.011, sol: "1 320 ÷ 2 100 ≈ <strong>0,63 jour</strong> (environ 264 min) : plus que la somme des temps. Little dépend du comptage et du goulot." },
+            { label: "Lead time par la loi de Little", unit: "j", ans: 0.65, tol: 0.011, sol: "1 363 ÷ 2 100 ≈ <strong>0,65 jour</strong> (environ 273 min) : plus que la somme des temps. Little dépend du comptage et du goulot." },
             { label: "PCE (avec la somme des temps)", unit: "%", ans: 0.23, tol: 0.011, sol: "25 s ÷ (181 × 60 s) ≈ <strong>0,23 %</strong>. Attention aux échelles : tout en secondes." },
           ],
         });

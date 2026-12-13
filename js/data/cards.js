@@ -325,7 +325,7 @@ const casC = [
   ["Règle", "Pourquoi poser des hypothèses de calcul ?", "Pour convertir les temps (mois, semaine, jour, composants) et comparer les résultats de façon cohérente."],
   ["Calcul", "8 h d'ouverture, deux pauses de 30 min : combien de minutes utiles ?", "480 − 60 = 420 min par jour."],
   ["Calcul", "100 000 pièces par mois, 20 jours par mois, 420 min par jour : takt ?", "5 000 pièces par jour ; 25 200 s ÷ 5 000 = 5,04 s."],
-  ["Règle", "Compter les en-cours pour la loi de Little", "En unités équivalentes du produit fini : une plaque de 10 composants compte pour 10, un lot de 10 pour 10, un jeu de pièces à assembler pour 1."],
+  ["Règle", "Compter les en-cours pour la loi de Little", "En unités équivalentes du produit fini : une plaque de 10 composants compte pour 10, un lot de 10 pour 10, un jeu de pièces à assembler pour 1. Compter aussi les en-cours dans les étapes, pas seulement dans les stocks."],
   ["Liste", "Les livrables de l'étape 2", "Les pastilles sous chaque étape et chaque stock ; les temps VA, NVNE et NVA ; le lead time (somme des temps et Little) ; le PCE."],
   ["Liste", "Ce que montre l'histogramme de l'état actuel", "Les temps de cycle par étape, les stocks entre les étapes (à leur propre échelle) et la ligne du takt time."],
   ["Notion", "Pourquoi deux échelles sur l'histogramme ?", "Les stocks se comptent en minutes ou en heures, les étapes en secondes : une seule échelle écraserait les étapes."],
