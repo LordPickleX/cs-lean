@@ -50,12 +50,13 @@ export const chapters = [
     ],
   },
   {
-    id: "six-sigma", num: 6, title: "Six Sigma", days: "Jour 5", locked: true,
+    id: "six-sigma", num: 6, title: "Six Sigma", days: "Jour 5",
     pitch: "Mesurer et réduire la variabilité d'un processus, à partir des données.",
     modules: [
-      { id: "six-sigma-intro", title: "Introduction au Six Sigma", status: "locked" },
-      { id: "donnees", title: "Utilisation des données", status: "locked" },
-      { id: "catapulte", title: "Atelier Catapulte", status: "locked" },
+      { id: "stats", title: "Statistiques de base", status: "available", beta: true, duration: "50 min", summary: "Types de données, échantillons, moyenne et écart-type, lois normale, de Poisson et binomiale, et des problèmes générés au hasard." },
+      { id: "six-sigma-intro", title: "Introduction au Six Sigma", status: "available", beta: true, duration: "50 min", summary: "Origines, objectif 3,4 DPMO, Y = f(X), capabilité Cp et Cpk, DPU, DPMO et RTY." },
+      { id: "donnees", title: "Utilisation des données", status: "available", beta: true, duration: "45 min", summary: "Plan de collecte, normalité, cartes de contrôle, plan d'expériences et Gage R&R." },
+      { id: "catapulte", title: "Atelier Catapulte", status: "available", beta: true, duration: "40 min", summary: "Un mini-projet DMAIC sur simulateur : CTQ, round 1, plan d'expériences, round 2 et notice." },
     ],
   },
   {

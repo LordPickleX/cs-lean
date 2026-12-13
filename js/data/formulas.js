@@ -2,6 +2,8 @@
 // Chaque générateur renvoie { context, table?, questions: [{ q, answer, unit, tol, decimals, steps }] }.
 // Les énoncés contiennent volontairement des données inutiles (pièges).
 
+import { phi, sigmaFromDpmo } from "./normal.js";
+
 const ri = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 const f = (n, d = 2) => Number(n).toLocaleString("fr-FR", { maximumFractionDigits: d });
@@ -13,6 +15,7 @@ export const formulaThemes = [
   { id: "vsm", label: "VSM et lead time" },
   { id: "trs", label: "TRS" },
   { id: "pdca", label: "PDCA et priorisation" },
+  { id: "six-sigma", label: "Six Sigma" },
 ];
 
 /* ---------------- Générateurs ---------------- */
@@ -246,6 +249,141 @@ const gen = {
       ],
     };
   },
+
+  capa() {
+    const c = pick([
+      { what: "le diamètre d'un axe", unit: "mm", T: 25, tol: [0.3, 0.4, 0.5], sd: [0.04, 0.05, 0.06, 0.08, 0.1], step: 0.01, d: 3 },
+      { what: "le poids d'un sachet de café", unit: "g", T: 250, tol: [4, 5, 6], sd: [0.8, 1, 1.2, 1.5, 2], step: 0.1, d: 2 },
+      { what: "le délai de traitement d'un dossier", unit: "h", T: 48, tol: [8, 10, 12], sd: [1.5, 2, 2.5, 3, 4], step: 0.5, d: 2 },
+    ]);
+    const tol = pick(c.tol), sd = pick(c.sd), lsl = c.T - tol, usl = c.T + tol;
+    const shift = Math.round((Math.random() - 0.5) * tol * 0.8 / c.step) * c.step, mu = +(c.T + shift).toFixed(4);
+    const cp = (usl - lsl) / (6 * sd), cpu = (usl - mu) / (3 * sd), cpl = (mu - lsl) / (3 * sd), cpk = Math.min(cpu, cpl);
+    const side = cpu < cpl ? "haute (Cpu)" : "basse (Cpl)";
+    return {
+      context: `Le client exige que ${c.what} soit compris entre <strong>${f(lsl, c.d)} et ${f(usl, c.d)} ${c.unit}</strong>.
+        Sur ${ri(5, 12) * 10} mesures, le processus est stable, de moyenne <strong>${f(mu, c.d)} ${c.unit}</strong> et d'écart-type <strong>${f(sd, c.d)} ${c.unit}</strong>.
+        La dernière valeur mesurée était ${f(mu + (Math.random() - 0.5) * 2 * sd, c.d)} ${c.unit} ; l'équipe compte ${ri(3, 9)} opérateurs.`,
+      questions: [
+        { q: "Quel est le Cp ?", answer: cp, unit: "", tol: 0.01, decimals: 2,
+          steps: [`Cp = (USL − LSL) ÷ 6σ = (${f(usl, c.d)} − ${f(lsl, c.d)}) ÷ (6 × ${f(sd, c.d)}) = ${f(usl - lsl, c.d)} ÷ ${f(6 * sd, c.d)} = <span class="mono">${f(cp)}</span>`,
+            "Le Cp compare la largeur du garage (la tolérance) à celle de la voiture (6σ), sans regarder où elle est garée."] },
+        { q: "Quel est le Cpk ?", answer: cpk, unit: "", tol: 0.01, decimals: 2,
+          steps: [`Cpu = (USL − X̄) ÷ 3σ = (${f(usl, c.d)} − ${f(mu, c.d)}) ÷ ${f(3 * sd, c.d)} = ${f(cpu)}`,
+            `Cpl = (X̄ − LSL) ÷ 3σ = (${f(mu, c.d)} − ${f(lsl, c.d)}) ÷ ${f(3 * sd, c.d)} = ${f(cpl)}`,
+            `Cpk = min(Cpu ; Cpl) = <span class="mono">${f(cpk)}</span> : le côté critique est la limite ${side}.`,
+            cpk >= 1.33 ? "Cpk ≥ 1,33 : processus capable." : cpk >= 1 ? "Entre 1 et 1,33 : trop juste, surveiller par échantillonnage." : "Cpk < 1 : processus non capable, des unités sortent de la tolérance.",
+            "Pièges : la dernière valeur mesurée et l'effectif ne servent pas."] },
+        { q: `De combien faut-il décaler la moyenne pour centrer le processus (${c.unit}, signe compris) ?`, answer: c.T - mu, unit: c.unit, tol: 0.001, decimals: c.d,
+          steps: [`Centre de la tolérance = (${f(lsl, c.d)} + ${f(usl, c.d)}) ÷ 2 = ${f(c.T, c.d)}`, `Décalage = ${f(c.T, c.d)} − ${f(mu, c.d)} = <span class="mono">${f(c.T - mu, c.d)} ${c.unit}</span>`,
+            `Une fois centré, Cpk = Cp = ${f(cp)} : pour aller plus loin, il faut réduire σ.`] },
+      ],
+    };
+  },
+
+  dpmo() {
+    const c = pick([
+      { u: "formulaires", o: "champs à remplir", ops: [8, 10, 12, 15] }, { u: "cartes électroniques", o: "soudures", ops: [120, 200, 250] },
+      { u: "commandes", o: "lignes à préparer", ops: [5, 6, 8] }, { u: "véhicules", o: "points de contrôle", ops: [40, 50, 60] },
+    ]);
+    const units = pick([200, 250, 400, 500, 800, 1000]), ops = pick(c.ops);
+    const defective = ri(Math.round(units * 0.02), Math.round(units * 0.12)), defects = defective + ri(Math.round(defective * 0.1), Math.round(defective * 0.8));
+    const dpu = defects / units, ppm = (defective / units) * 1e6, dpmo = (defects * 1e6) / (units * ops);
+    return {
+      context: `On a contrôlé <strong>${units} ${c.u}</strong>, comportant chacun <strong>${ops} ${c.o}</strong> (opportunités de défaut).
+        On a trouvé <strong>${defects} défauts</strong>, répartis sur <strong>${defective} ${c.u} non conformes</strong>. Le contrôle a pris ${ri(2, 9)} heures.`,
+      questions: [
+        { q: "Quel est le DPU (défauts par unité) ?", answer: dpu, unit: "", tol: 0.005, decimals: 3,
+          steps: [`DPU = défauts ÷ unités = ${defects} ÷ ${units} = <span class="mono">${f(dpu, 3)}</span>`] },
+        { q: "Quel est le PPM (unités non conformes par million) ?", answer: ppm, unit: "PPM", tol: 0.005, decimals: 0,
+          steps: [`PPM = unités non conformes ÷ unités × 10⁶ = ${defective} ÷ ${units} × 10⁶ = <span class="mono">${f(ppm, 0)}</span>`,
+            "Une unité avec trois défauts ne compte qu'une fois en PPM."] },
+        { q: "Quel est le DPMO ?", answer: dpmo, unit: "DPMO", tol: 0.005, decimals: 0,
+          steps: [`DPMO = défauts × 10⁶ ÷ (unités × opportunités) = ${defects} × 10⁶ ÷ (${units} × ${ops}) = <span class="mono">${f(dpmo, 0)}</span>`,
+            `Soit un niveau de sigma d'environ ${f(sigmaFromDpmo(dpmo), 1)} (table de conversion). Le DPMO permet de comparer des produits de complexité différente.`,
+            "Piège : la durée du contrôle ne sert pas."] },
+      ],
+    };
+  },
+
+  rty() {
+    const names = pick([["Saisie", "Vérification", "Validation", "Envoi"], ["Découpe", "Pliage", "Soudure", "Peinture"], ["Accueil", "Diagnostic", "Réparation", "Restitution"]]);
+    const n = ri(3, 4), steps = [];
+    let inUnits = pick([500, 800, 1000, 1200]);
+    const start = inUnits;
+    for (let i = 0; i < n; i++) {
+      const rework = Math.round(inUnits * ri(1, 6) / 100), scrap = Math.round(inUnits * ri(0, 3) / 100);
+      steps.push({ n: names[i], in: inUnits, rework, scrap, fty: (inUnits - rework - scrap) / inUnits });
+      inUnits -= scrap;
+    }
+    const rty = steps.reduce((a, s) => a * s.fty, 1), out = inUnits, k = ri(0, n - 1);
+    return {
+      context: `Un processus de ${n} étapes reçoit <strong>${start} unités</strong>. À chaque étape, certaines unités sont retouchées (puis continuent) et d'autres rebutées.
+        ${out} unités sortent à la fin.`,
+      table: { head: ["Étape", "Unités reçues", "Retouchées", "Rebutées"], rows: steps.map((s) => [s.n, s.in, s.rework, s.scrap]) },
+      questions: [
+        { q: `Quel est le FTY de l'étape « ${steps[k].n} » (%) ?`, answer: steps[k].fty * 100, unit: "%", tol: 0.002, decimals: 2,
+          steps: [`FTY = unités bonnes du premier coup ÷ unités reçues = (${steps[k].in} − ${steps[k].rework} − ${steps[k].scrap}) ÷ ${steps[k].in} = <span class="mono">${f(steps[k].fty * 100)} %</span>`,
+            "Une unité retouchée n'est pas bonne du premier coup."] },
+        { q: "Quel est le RTY du processus (%) ?", answer: rty * 100, unit: "%", tol: 0.005, decimals: 1,
+          steps: [...steps.map((s) => `FTY ${s.n} = ${f(s.fty * 100)} %`), `RTY = produit des FTY = ${steps.map((s) => f(s.fty, 4)).join(" × ")} = <span class="mono">${f(rty * 100, 1)} %</span>`] },
+        { q: "Quelle est la part de l'usine cachée (%) ?", answer: (1 - rty) * 100, unit: "%", tol: 0.01, decimals: 1,
+          steps: [`Usine cachée = 100 % − RTY = <span class="mono">${f((1 - rty) * 100, 1)} %</span> : les unités retouchées ou rebutées quelque part.`,
+            `Piège : le rendement final (${out} ÷ ${start} = ${f((out / start) * 100, 1)} %) ignore les retouches et paraît bien meilleur.`] },
+      ],
+    };
+  },
+
+  sigma() {
+    const sig = pick([2.5, 3, 3.5, 4, 4.5, 5]) + pick([0, 0.1, 0.2, 0.3]);
+    const units = pick([10000, 20000, 50000, 100000]), ops = pick([1, 2, 4, 5]);
+    const defects = Math.max(1, Math.round((1 - phi(sig - 1.5)) * units * ops));
+    const dpmo = (defects * 1e6) / (units * ops), lvl = sigmaFromDpmo(dpmo), yld = 100 - dpmo / 1e4;
+    return {
+      context: `Un centre de services a traité <strong>${units.toLocaleString("fr-FR")} demandes</strong>, avec <strong>${ops} opportunité${ops > 1 ? "s" : ""} de défaut</strong> par demande.
+        On a relevé <strong>${defects.toLocaleString("fr-FR")} défauts</strong>. Le centre emploie ${ri(20, 80)} personnes.`,
+      questions: [
+        { q: "Quel est le DPMO ?", answer: dpmo, unit: "DPMO", tol: 0.005, decimals: 0,
+          steps: [`DPMO = ${defects.toLocaleString("fr-FR")} × 10⁶ ÷ (${units.toLocaleString("fr-FR")} × ${ops}) = <span class="mono">${f(dpmo, 0)}</span>`] },
+        { q: "Quel est le rendement (%) ?", answer: yld, unit: "%", tol: 0.0005, decimals: 2,
+          steps: [`Rendement = 100 % − DPMO ÷ 10 000 = <span class="mono">${f(yld, 2)} %</span>`] },
+        { q: "Quel est le niveau de sigma (court terme) ?", answer: lvl, unit: "σ", tol: 0.025, decimals: 1,
+          steps: [`Z long terme : P(Z ≤ z) = ${f(yld, 2)} % → z = ${f(lvl - 1.5)}`, `Niveau de sigma = z + 1,5 (décalage conventionnel) = <span class="mono">${f(lvl, 1)} σ</span>`,
+            "Repères de la table : 66 807 DPMO = 3σ ; 6 210 = 4σ ; 233 = 5σ ; 3,4 = 6σ."] },
+      ],
+    };
+  },
+
+  doe() {
+    const c = pick([
+      { y: "la résistance d'un collage (N)", f: ["Température", "Pression", "Temps de séchage"] },
+      { y: "le rendement d'une réaction (%)", f: ["Température", "Concentration", "Agitation"] },
+      { y: "la brillance d'une peinture (points)", f: ["Épaisseur", "Température du four", "Durée de cuisson"] },
+    ]);
+    const S = [[-1, -1, -1], [1, -1, -1], [-1, 1, -1], [1, 1, -1], [-1, -1, 1], [1, -1, 1], [-1, 1, 1], [1, 1, 1]];
+    const eff = [ri(-12, 12), ri(-12, 12), ri(-6, 6)], ab = ri(-4, 4);
+    const y = S.map((s) => Math.round(60 + (s[0] * eff[0] + s[1] * eff[1] + s[2] * eff[2] + s[0] * s[1] * ab) / 2 + (Math.random() - 0.5) * 3));
+    const E = (fn) => { const hi = [], lo = []; S.forEach((s, i) => (fn(s) > 0 ? hi : lo).push(y[i])); return { hi, lo, e: (hi.reduce((a, b) => a + b, 0) - lo.reduce((a, b) => a + b, 0)) / 4 }; };
+    const k = ri(0, 1), eK = E((s) => s[k]), eAB = E((s) => s[0] * s[1]);
+    const L = ["A", "B", "C"];
+    const lv = pick([[3, 2], [4, 2], [2, 3], [3, 3]]);
+    return {
+      context: `Un plan complet 2³ étudie ${c.y} selon trois facteurs : <strong>A ${c.f[0]}</strong>, <strong>B ${c.f[1]}</strong> et <strong>C ${c.f[2]}</strong>, chacun à deux niveaux (− et +).
+        Chaque essai a coûté ${ri(2, 9) * 50} €.`,
+      table: { head: ["Essai", "A", "B", "C", "Y"], rows: S.map((s, i) => [`${i + 1}`, ...s.map((v) => (v > 0 ? "+" : "−")), y[i]]) },
+      questions: [
+        { q: `Combien d'essais compte un plan complet à ${lv[0]} facteurs de ${lv[1]} niveaux ?`, answer: lv[1] ** lv[0], unit: "essais", tol: 0, decimals: 0,
+          steps: [`Plan complet : nombre de niveaux ^ nombre de facteurs = ${lv[1]}^${lv[0]} = <span class="mono">${lv[1] ** lv[0]}</span>`] },
+        { q: `Quel est l'effet du facteur ${L[k]} (${c.f[k]}) ?`, answer: eK.e, unit: "", tol: 0.001, decimals: 2,
+          steps: [`Effet = Σ Y au niveau + ÷ 4 − Σ Y au niveau − ÷ 4`, `= (${eK.hi.join(" + ")}) ÷ 4 − (${eK.lo.join(" + ")}) ÷ 4 = <span class="mono">${f(eK.e)}</span>`,
+            "Piège : le coût des essais ne sert pas."] },
+        { q: "Quel est l'effet de l'interaction A × B ?", answer: eAB.e, unit: "", tol: 0.001, decimals: 2,
+          steps: ["Signe de la colonne A × B = produit des signes de A et de B (+ × − = −, − × − = +).",
+            `Effet A × B = (${eAB.hi.join(" + ")}) ÷ 4 − (${eAB.lo.join(" + ")}) ÷ 4 = <span class="mono">${f(eAB.e)}</span>`,
+            "On classe ensuite les effets en valeur absolue (Pareto des effets) pour trouver les facteurs influents."] },
+      ],
+    };
+  },
 };
 
 /* ---------------- Fiches ---------------- */
@@ -288,6 +426,30 @@ export const formulas = [
   { id: "matrice", theme: "pdca", name: "Matrice de cause à effet", formula: "Total d'une cause = Σ (pondération du critère × corrélation)",
     vars: "Pondération : 1 peu, 3 important, 9 très important. Corrélation : 0, 1, 3 ou 9.",
     example: "9 × 9 + 3 × 1 + 9 × 9 = 165.", trap: "On retient les causes aux totaux les plus élevés.", ex: "matrice" },
+  { id: "cp", theme: "six-sigma", name: "Capabilité Cp", formula: "Cp = (USL − LSL) ÷ 6σ",
+    vars: "USL et LSL : limites de spécification haute et basse, fixées par le client. σ : écart-type du processus (court terme). Pp utilise σ long terme.",
+    example: "Tolérance 30 à 36, σ = 1 : Cp = 6 ÷ 6 = 1.",
+    trap: "Le Cp ignore la position de la moyenne : un processus peut avoir un bon Cp et produire hors tolérance s'il est décentré.", ex: "capa" },
+  { id: "cpk", theme: "six-sigma", name: "Capabilité Cpk", formula: "Cpk = min(Cpu ; Cpl)  ·  Cpu = (USL − X̄) ÷ 3σ  ·  Cpl = (X̄ − LSL) ÷ 3σ",
+    vars: "Le Cpk tient compte du centrage : il mesure la distance entre la moyenne et la limite la plus proche. Cible usuelle : Cpk ≥ 1,33.",
+    example: "Moyenne 33, σ = 1, tolérance 30 à 36 : Cpu = Cpl = 1, Cpk = 1 (environ 2 700 PPM hors tolérance).",
+    trap: "Cpk ≤ Cp toujours ; l'égalité signifie que le processus est centré. Un Cpk négatif : la moyenne est hors tolérance.", ex: "capa" },
+  { id: "dpmo", theme: "six-sigma", name: "DPU, PPM et DPMO", formula: "DPU = défauts ÷ unités  ·  PPM = non conformes ÷ unités × 10⁶  ·  DPMO = défauts × 10⁶ ÷ (unités × opportunités)",
+    vars: "Une opportunité est un endroit où un défaut peut apparaître. Une unité non conforme peut porter plusieurs défauts.",
+    example: "38 défauts sur 10 avions de 500 opportunités : DPU 3,8 ; DPMO 7 600 (environ 3,9σ).",
+    trap: "Le DPMO permet de comparer des produits de complexité différente ; le DPU pénalise les produits complexes.", ex: "dpmo" },
+  { id: "rty", theme: "six-sigma", name: "FTY et RTY", formula: "FTY = bonnes du premier coup ÷ entrées  ·  RTY = FTY₁ × FTY₂ × … × FTYₙ",
+    vars: "FTY (First Time Yield) : rendement d'une étape sans retouche. RTY (Rolled Throughput Yield) : probabilité de traverser tout le processus sans défaut. Usine cachée = 100 % − RTY.",
+    example: "Trois étapes à 95 % : RTY = 0,95³ = 85,7 %.",
+    trap: "Le rendement final (sorties ÷ entrées) cache les retouches : il paraît toujours meilleur que le RTY.", ex: "rty" },
+  { id: "sigma", theme: "six-sigma", name: "Niveau de sigma", formula: "Niveau de sigma (court terme) = Z long terme + 1,5  ·  Cpk ≈ niveau ÷ 3",
+    vars: "On convertit le DPMO (ou le rendement) en Z avec la table de la loi normale, puis on ajoute le décalage conventionnel de 1,5σ.",
+    example: "6 210 DPMO = 99,38 % de rendement = 4σ ; 3,4 DPMO = 6σ ; 99 % ≈ 3,8σ.",
+    trap: "Six Sigma est un cap, pas une obligation : on vise le niveau adapté à l'enjeu.", ex: "sigma" },
+  { id: "doe", theme: "six-sigma", name: "Plan d'expériences : effets", formula: "Essais d'un plan complet = nᵏ  ·  Effet = Σ Y (niveau +) ÷ (essais ÷ 2) − Σ Y (niveau −) ÷ (essais ÷ 2)",
+    vars: "n : niveaux par facteur ; k : nombre de facteurs. Interaction : signe = produit des signes des facteurs.",
+    example: "3 facteurs à 2 niveaux : 2³ = 8 essais ; effet = Σ Y+ ÷ 4 − Σ Y− ÷ 4.",
+    trap: "On classe les effets en valeur absolue (Pareto des effets) : le signe indique seulement le niveau à retenir.", ex: "doe" },
 ];
 
 export function generate(exId) { return gen[exId](); }

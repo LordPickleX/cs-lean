@@ -1,8 +1,7 @@
 // Onglet « Formules » : fiches + exercices générés (avec données pièges).
 import { formulas, formulaThemes, generate } from "../data/formulas.js";
 import { esc } from "../util.js";
-
-const parseNum = (s) => parseFloat(String(s).replace(/\s/g, "").replace(",", "."));
+import { renderExercise } from "../labs/exercise.js";
 
 export function renderFormulas(app, params) {
   const active = new Set(formulaThemes.map((t) => t.id));
@@ -39,48 +38,10 @@ export function renderFormulas(app, params) {
   }
 
   function openExercise(exId, name) {
-    const ex = generate(exId);
-    exBox.innerHTML = `
-      <section class="lab exercise reveal">
-        <div class="lab-head"><span class="tag">Exercice</span><h3>${esc(name)}</h3></div>
-        <div class="context">${ex.context}</div>
-        ${ex.table ? `<div class="table-wrap"><table class="data"><thead><tr>${ex.table.head.map((h) => `<th>${esc(h)}</th>`).join("")}</tr></thead>
-          <tbody>${ex.table.rows.map((r) => `<tr>${r.map((c, i) => `<td class="${i ? "num" : ""}">${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>` : ""}
-        ${ex.questions.map((q, i) => `
-          <div class="card" data-q="${i}" style="padding:16px 18px">
-            <div style="font-weight:600;margin-bottom:8px">${i + 1}. ${esc(q.q)}</div>
-            <div class="answer-row">
-              <input type="text" inputmode="decimal" placeholder="Ta réponse" aria-label="Réponse ${i + 1}">
-              <span class="muted">${esc(q.unit)}</span>
-              <button class="btn btn-primary btn-sm" data-check>Vérifier</button>
-              <button class="btn btn-ghost btn-sm" data-show>Voir la correction</button>
-              <span data-res></span>
-            </div>
-            <div data-steps></div>
-          </div>`).join("")}
-        <div class="lab-controls"><button class="btn btn-ghost" data-again>↻ Nouvel énoncé</button><button class="btn btn-ghost" data-close>Fermer</button></div>
-      </section>`;
-    exBox.querySelectorAll("[data-q]").forEach((card) => {
-      const q = ex.questions[+card.dataset.q];
-      const input = card.querySelector("input");
-      const res = card.querySelector("[data-res]");
-      const show = () => {
-        card.querySelector("[data-steps]").innerHTML = `<ol class="steps reveal" style="margin-top:10px">${q.steps.map((s) => `<li>${s}</li>`).join("")}</ol>`;
-      };
-      const check = () => {
-        const v = parseNum(input.value);
-        if (Number.isNaN(v)) { res.innerHTML = `<span class="muted">Entre un nombre.</span>`; return; }
-        const ok = q.tol === 0 ? Math.round(v) === Math.round(q.answer) : Math.abs(v - q.answer) <= Math.max(Math.abs(q.answer) * q.tol, 10 ** -q.decimals / 2);
-        res.innerHTML = ok ? `<span class="result-ok pop">✓ Juste</span>` : `<span class="result-ko pop">✗ Attendu : ${Number(q.answer).toLocaleString("fr-FR", { maximumFractionDigits: q.decimals })} ${esc(q.unit)}</span>`;
-        show();
-      };
-      card.querySelector("[data-check]").addEventListener("click", check);
-      input.addEventListener("keydown", (e) => { if (e.key === "Enter") check(); });
-      card.querySelector("[data-show]").addEventListener("click", show);
+    renderExercise(exBox, generate(exId), name, {
+      onAgain: () => openExercise(exId, name),
+      onClose: () => (exBox.innerHTML = ""),
     });
-    exBox.querySelector("[data-again]").addEventListener("click", () => openExercise(exId, name));
-    exBox.querySelector("[data-close]").addEventListener("click", () => (exBox.innerHTML = ""));
-    exBox.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   app.querySelectorAll("[data-t]").forEach((b) => b.addEventListener("click", () => {

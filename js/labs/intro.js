@@ -20,12 +20,16 @@ const EXTRA = [
   { y: "Aujourd'hui", t: "Le Lean n'a plus de frontières : tous les secteurs l'appliquent", after: "1996" },
 ];
 
-export function mountTimeline(root) {
+const TL_END = `En gris, trois repères de plus.
+      Le Lean naît d'un système industriel japonais (le TPS), construit en réponse à une contrainte forte et nourri par des idées venues d'ailleurs (Ford, Deming, TWI),
+      puis théorisé par le MIT. Aujourd'hui, il s'applique partout : <strong>produire, c'est créer</strong> un produit, un service ou une information.`;
+export function mountTimeline(root, { events = EVENTS, extra = EXTRA, title = "Une histoire de plus d'un siècle", end = TL_END } = {}) {
+  const EVENTS = events, EXTRA = extra;
   const pool = shuffle(EVENTS.map((e, i) => ({ ...e, i })));
   let next = 0, errs = 0, stepErrs = 0, showHint = false, fb = "";
   const wrong = new Set();
   root.innerHTML = `
-    <div class="lab-head"><span class="tag">Exercice</span><h3>Une histoire de plus d'un siècle</h3></div>
+    <div class="lab-head"><span class="tag">Exercice</span><h3>${esc(title)}</h3></div>
     <p class="muted">Touche les événements <strong>dans l'ordre chronologique</strong>, du plus ancien au plus récent. Chacun rejoint la frise avec sa date.</p>
     <div class="tl-wrap">
       <ol class="tl-line" data-line></ol>
@@ -54,9 +58,7 @@ export function mountTimeline(root) {
     root.querySelector("[data-fb]").innerHTML = fb;
     root.querySelector(".tl-wrap").classList.toggle("done", all);
     root.querySelector("[data-end]").innerHTML = all ? `
-      <div class="callout reveal"><p><strong>Frise complète${errs ? ` (${errs} erreur${errs > 1 ? "s" : ""})` : ", sans erreur"}.</strong> En gris, trois repères de plus.
-      Le Lean naît d'un système industriel japonais (le TPS), construit en réponse à une contrainte forte et nourri par des idées venues d'ailleurs (Ford, Deming, TWI),
-      puis théorisé par le MIT. Aujourd'hui, il s'applique partout : <strong>produire, c'est créer</strong> un produit, un service ou une information.</p></div>` : "";
+      <div class="callout reveal"><p><strong>Frise complète${errs ? ` (${errs} erreur${errs > 1 ? "s" : ""})` : ", sans erreur"}.</strong> ${end}</p></div>` : "";
   }
   root.querySelector("[data-hint]").addEventListener("click", () => { showHint = true; render(); });
   root.querySelector("[data-pool]").addEventListener("click", (e) => {
@@ -83,7 +85,12 @@ const ICE = [
   { t: "Les principes partagés par l'équipe", a: "bot" },
   { t: "La manière de piloter la performance du service", a: "bot" },
 ];
-export function mountIceberg(root) {
+const ICE_END = `<strong>On voit les outils ; on ne voit pas le management.</strong> Les équipes copient facilement les outils, mais
+      en comprennent-elles les principes ? Le problème a-t-il été défini et mesuré avant de choisir l'outil ? Sous la surface : comment les managers managent
+      leurs équipes et la performance, ce qu'ils récompensent ou sanctionnent, comment ils donnent un feedback. <strong>Sans principes ni management,
+      les outils échouent</strong> : c'est le management Lean qui fait durer les gains.`;
+export function mountIceberg(root, { items: list = ICE, end = ICE_END } = {}) {
+  const ICE = list;
   const items = shuffle(ICE.map((x, i) => ({ ...x, i })));
   const placed = {};
   let fb = "";
@@ -108,17 +115,14 @@ export function mountIceberg(root) {
     root.querySelector("[data-items]").innerHTML = left.map((x) => `
       <div class="ice-item"><span>${esc(x.t)}</span>
         <div class="seg" role="group" aria-label="Position"><button data-i="${x.i}" data-v="top">Au-dessus</button><button data-i="${x.i}" data-v="bot">Dessous</button></div></div>`).join("")
-      || `<p class="result-ok">Les 8 éléments sont placés.</p>`;
+      || `<p class="result-ok">Les ${ICE.length} éléments sont placés.</p>`;
     ["top", "bot"].forEach((z) => {
       root.querySelector(`[data-${z}]`).innerHTML = ICE.map((x, i) => ({ ...x, i })).filter((x) => placed[x.i] === z)
         .map((x) => `<li class="reveal${x.a === z ? "" : " ko"}">${esc(x.t)}</li>`).join("");
     });
     root.querySelector("[data-fb]").innerHTML = fb;
     root.querySelector("[data-end]").innerHTML = left.length ? "" : `
-      <div class="callout reveal"><p><strong>On voit les outils ; on ne voit pas le management.</strong> Les équipes copient facilement les outils, mais
-      en comprennent-elles les principes ? Le problème a-t-il été défini et mesuré avant de choisir l'outil ? Sous la surface : comment les managers managent
-      leurs équipes et la performance, ce qu'ils récompensent ou sanctionnent, comment ils donnent un feedback. <strong>Sans principes ni management,
-      les outils échouent</strong> : c'est le management Lean qui fait durer les gains.</p></div>`;
+      <div class="callout reveal"><p>${end}</p></div>`;
   }
   root.querySelector("[data-items]").addEventListener("click", (e) => {
     const b = e.target.closest("[data-i]"); if (!b) return;

@@ -1531,3 +1531,83 @@ figure .cg-svg + figcaption { margin-top: 10px; }
   .co-gauge .co-big small { font-size: .72rem; line-height: 1.2; flex: 1; min-width: 0; }
   .co-gauge .co-track { height: 16px; margin-top: 18px; }
 }
+/* ---------- Chapitre 6 · Six Sigma ---------- */
+.ss-range { display: grid; gap: 4px; font-size: .9rem; font-weight: 500; margin: 10px 0 4px; }
+.ss-range input[type=range] { width: 100%; }
+.ss-two { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 18px; }
+@media (max-width: 560px) { .ss-two { grid-template-columns: 1fr; } }
+.lab .mf-kpis { margin-top: 10px; }
+.ss-halo { paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; font-size: 15px; }
+.ss-presets { margin: 4px 0 8px; }
+@media (max-width: 560px) { .ss-presets, .ss-cc-opts, .cata-runs { display: grid; grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr)); border-radius: 14px; width: 100%; }
+  .ss-presets button, .ss-cc-opts button, .cata-runs button { border-radius: 10px; padding: .4rem .4rem; } }
+/* Boîte à moustaches */
+.ss-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 4px; }
+.ss-chip { font: 600 .88rem var(--font-mono); background: var(--surface-2); border-radius: 8px; padding: 3px 9px; min-width: 2.2em; text-align: center; }
+.ss-chip.out { background: var(--waste-soft); color: var(--waste); }
+.ss-box-steps { margin: 8px 0 4px; }
+.ss-box-steps li { padding: 2px 0; }
+/* RTY */
+.ss-rty { display: grid; gap: 6px; margin-top: 8px; }
+.ss-rty-row { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.6fr) 4.6em; gap: 10px; align-items: center; padding: 6px 10px; border-radius: 10px; background: var(--surface-2); font-size: .9rem; }
+.ss-rty-row b.mono { text-align: right; }
+.ss-rty-n b { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--surface); color: var(--heading); font-size: .78rem; margin-right: 4px; }
+.ss-rty-row.weak { background: var(--waste-soft); }
+@media (max-width: 560px) { .ss-rty-row { grid-template-columns: minmax(0, 1fr) auto; } .ss-rty-row input { grid-column: 1 / -1; grid-row: 2; } }
+/* Carte de contrôle */
+.ss-cc-opts { margin: 10px 0 4px; }
+/* Plan d'expériences */
+.ss-doe-f { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 10px; font-size: .84rem; }
+.ss-doe-f span { background: var(--surface-2); border-radius: 8px; padding: 4px 9px; }
+.ss-doe-f b { color: var(--heading); margin-right: 2px; }
+table.ss-doe { font-size: .86rem; }
+table.ss-doe th, table.ss-doe td { text-align: center; padding: 5px 6px; }
+table.ss-doe td.ss-sg { font: 700 .95rem var(--font-mono); color: var(--text-2); }
+table.ss-doe td.ss-sg.on.p { color: var(--va); background: var(--va-soft); }
+table.ss-doe td.ss-sg.on.m { color: var(--waste); background: var(--waste-soft); }
+table.ss-doe tfoot td { font-weight: 700; border-top: 2px solid var(--border); }
+.ss-doe-h { font: 700 .82rem var(--font-body); color: var(--heading); background: var(--surface); border: 2px solid var(--va); border-radius: 8px; padding: 3px 7px; cursor: pointer; min-width: 2.4em; box-shadow: 0 2px 0 color-mix(in srgb, var(--va) 45%, transparent); }
+.ss-doe-h:hover { background: var(--va-soft); }
+.ss-doe-h.on { background: var(--va); color: #fff; box-shadow: none; }
+.ss-pareto { margin-top: 10px; }
+/* Problèmes aléatoires */
+.ss-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; margin: 10px 0 4px; }
+.ss-pick .btn { justify-content: flex-start; text-align: left; border: 1.5px solid var(--border); }
+@media (max-width: 560px) { .ss-pick { grid-template-columns: 1fr 1fr; } .ss-pick .btn { font-size: .82rem; padding: .45rem .6rem; } }
+table.data tr.hl td { background: var(--va-soft); font-weight: 600; }
+/* Atelier Catapulte */
+.cata-phases { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; margin: 8px 0 14px; }
+.cata-phases div { display: grid; gap: 2px; text-align: center; padding: 8px 4px; border-radius: 10px; background: var(--surface-2); }
+.cata-phases b { font: 700 .82rem var(--font-title); color: var(--heading); }
+.cata-phases small { color: var(--text-2); font-size: .76rem; }
+@media (max-width: 640px) { .cata-phases { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.cata-set { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 6px 0 12px; }
+.cata-set .eyebrow { display: block; margin-bottom: 4px; }
+.cata-set .seg { display: grid; grid-template-columns: 1fr 1fr; border-radius: 14px; width: 100%; }
+.cata-set .seg button { border-radius: 10px; padding: .4rem .3rem; }
+@media (max-width: 560px) { .cata-set { grid-template-columns: 1fr; gap: 8px; } }
+.cata-levers { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
+.cata-lever { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1.5px solid var(--border); border-radius: 12px; background: var(--surface); cursor: pointer; }
+.cata-lever input { margin-top: 3px; width: 18px; height: 18px; accent-color: var(--va); flex: none; }
+.cata-lever span { display: grid; gap: 2px; font-size: .9rem; }
+.cata-lever small { color: var(--text-2); font-size: .8rem; }
+.cata-lever:has(input:checked) { border-color: var(--va); background: var(--va-soft); }
+.cata-runs { margin-bottom: 4px; }
+.ss-wrap table.data th, .ss-wrap table.data td { white-space: normal; }
+table.ss-doe td.num, table.cata-tbl td.num { text-align: center; }
+@media (max-width: 560px) {
+  .ss-wrap table.data th, .ss-wrap table.data td { padding: 7px 5px; font-size: .84rem; }
+  .ss-wrap table.data th { font-size: .66rem; letter-spacing: .03em; }
+  table.cata-tbl td { font-size: .78rem; }
+}
+.ss-fiche dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; font-size: .9rem; }
+.ss-fiche dt { color: var(--text-2); font-weight: 600; }
+.ss-fiche dd { margin: 0; }
+@media (max-width: 560px) {
+  table.ss-doe { font-size: .76rem; }
+  table.ss-doe th, table.ss-doe td { padding: 4px 1px; }
+  table.ss-doe td.ss-sg { font-size: .82rem; }
+  table.ss-doe tfoot td { font-size: .7rem; }
+  .ss-doe-h { font-size: .66rem; padding: 3px 2px; min-width: 1.9em; border-width: 1.5px; letter-spacing: 0; }
+}
+.card:not(.formula-card) > .formula { margin: 6px 0 8px; }

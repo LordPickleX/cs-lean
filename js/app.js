@@ -31,6 +31,10 @@ const moduleLoaders = {
   vsm: () => import("./modules/vsm.js"),
   "takt-goulot": () => import("./modules/takt-goulot.js"),
   "cas-vsm": () => import("./modules/cas-vsm.js"),
+  stats: () => import("./modules/stats.js"),
+  "six-sigma-intro": () => import("./modules/six-sigma-intro.js"),
+  donnees: () => import("./modules/donnees.js"),
+  catapulte: () => import("./modules/catapulte.js"),
 };
 
 /* ---------------- Thème ---------------- */
@@ -125,7 +129,7 @@ function renderHome() {
     </section>
 
     <section class="stats">
-      <div class="card info stat"><div class="v">${avail.length} / ${totalLean}</div><div class="muted">modules Lean disponibles</div></div>
+      <div class="card info stat"><div class="v">${avail.length} / ${totalLean}</div><div class="muted">modules disponibles</div></div>
       <div class="card info stat"><div class="v">${questions.length}</div><div class="muted">questions de QCM pour l'examen</div></div>
       <div class="card info stat"><div class="v">${buildCards().length}</div><div class="muted">flashcards pour réviser</div></div>
       ${notionTile()}
