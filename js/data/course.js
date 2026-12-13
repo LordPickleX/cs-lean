@@ -36,25 +36,25 @@ export const chapters = [
     modules: [
       { id: "pdca", title: "Le PDCA", status: "available", duration: "45 min", summary: "La roue de Deming, le mode pompier et la méthode en 7 étapes, un outil par étape." },
       { id: "a3", title: "A3 et résolution de problème", status: "available", duration: "20 min", summary: "Tout un problème sur une feuille, du constat au standard, selon le PDCA." },
-      { id: "smed", title: "SMED", status: "available", beta: true, duration: "40 min", summary: "Séries courtes, opérations internes et externes : changer de série en moins de dix minutes." },
+      { id: "smed", title: "SMED", status: "available", duration: "40 min", summary: "Séries courtes, opérations internes et externes : changer de série en moins de dix minutes." },
     ],
   },
   {
     id: "cartographier", num: 5, title: "Cartographier", days: "Jours 3 et 4",
     pitch: "Dessiner la chaîne de valeur pour trouver où agir.",
     modules: [
-      { id: "sipoc", title: "SIPOC", status: "available", beta: true, duration: "20 min", summary: "Vue macro d'un processus : fournisseurs, entrées, processus, sorties, clients, construits du centre vers les bords." },
-      { id: "vsm", title: "Value Stream Mapping", status: "available", beta: true, duration: "45 min", summary: "Cartographier les flux de matières et d'informations : 6 étapes, les symboles, les pastilles et le MIFA." },
+      { id: "sipoc", title: "SIPOC", status: "available", duration: "20 min", summary: "Vue macro d'un processus : fournisseurs, entrées, processus, sorties, clients, construits du centre vers les bords." },
+      { id: "vsm", title: "Value Stream Mapping", status: "available", duration: "45 min", summary: "Cartographier les flux de matières et d'informations : 6 étapes, les symboles, les pastilles et le MIFA." },
       { id: "takt-goulot", title: "Takt time, goulot et contraintes", status: "available", beta: true, duration: "45 min", summary: "Lead time (Top-Down et Little), en-cours, PCE, takt, goulot et Yamazumi." },
       { id: "cas-vsm", title: "Étude de cas VSM", status: "available", beta: true, duration: "60 min", summary: "Moulfluid : de l'état actuel à l'état futur, en 5 étapes." },
     ],
   },
   {
-    id: "six-sigma", num: 6, title: "Six Sigma", days: "Jours 5 et 6", locked: true,
-    pitch: "Mesurer et réduire la variabilité d'un processus.",
+    id: "six-sigma", num: 6, title: "Six Sigma", days: "Jour 5", locked: true,
+    pitch: "Mesurer et réduire la variabilité d'un processus, à partir des données.",
     modules: [
-      { id: "stats", title: "Statistiques de base", status: "locked" },
-      { id: "cartes-controle", title: "Cartes de contrôle", status: "locked" },
+      { id: "six-sigma-intro", title: "Introduction au Six Sigma", status: "locked" },
+      { id: "donnees", title: "Utilisation des données", status: "locked" },
       { id: "catapulte", title: "Atelier Catapulte", status: "locked" },
     ],
   },
@@ -62,7 +62,8 @@ export const chapters = [
     id: "dmaic", num: 7, title: "Projet DMAIC", days: "Jours 6 à 8", locked: true,
     pitch: "Conduire un projet de bout en bout et adopter la posture du manager L6S.",
     modules: [
-      { id: "dmaic-intro", title: "La démarche DMAIC", status: "locked" },
+      { id: "dmaic-intro", title: "Introduction au DMAIC", status: "locked" },
+      { id: "fresque-dmaic", title: "Fresque DMAIC", status: "locked" },
       { id: "posture", title: "Posture du manager L6S", status: "locked" },
       { id: "cas-dmaic", title: "Étude de cas DMAIC", status: "locked" },
     ],

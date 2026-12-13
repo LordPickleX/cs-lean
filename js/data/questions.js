@@ -25,7 +25,7 @@ export const themes = [
   { id: "vsm", module: "vsm", label: "VSM et MIFA" },
   { id: "takt-goulot", module: "takt-goulot", label: "Lead time, PCE, takt et goulot" },
   { id: "cas-vsm", module: "cas-vsm", label: "Étude de cas VSM" },
-  { id: "six-sigma", module: "stats", label: "Six Sigma", locked: true },
+  { id: "six-sigma", module: "six-sigma-intro", label: "Six Sigma", locked: true },
   { id: "dmaic", module: "dmaic-intro", label: "DMAIC", locked: true },
 ];
 
