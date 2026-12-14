@@ -542,10 +542,11 @@ export function mountGoulot(root) {
         ${phase !== "pick" && isG ? `<text x="${x + w / 2}" y="${y0 - h - 22}" text-anchor="middle" class="vsm-t b" fill="var(--waste)">goulot</text>` : ""}</g>`;
     }).join("");
     const ty = y0 - (tk / max) * H;
-    chart.innerHTML = `<svg viewBox="0 0 380 222" class="cg-svg" role="img" aria-label="Durée de chaque étape face au takt time">
+    // Le libellé du takt se place à droite des barres, pour ne jamais chevaucher l'étape 5.
+    chart.innerHTML = `<svg viewBox="0 0 420 222" class="cg-svg" role="img" aria-label="Durée de chaque étape face au takt time">
       <path d="M30 ${y0}H370" stroke="var(--border)" stroke-width="1.5"/>
       <path d="M30 ${ty}H370" stroke="var(--heading)" stroke-width="2" stroke-dasharray="7 5"/>${bars}
-      <text x="368" y="${ty - 6}" text-anchor="end" class="vsm-t b">takt ${fr(tk, 1)} s</text></svg>`;
+      <text x="376" y="${ty - 3}" class="vsm-t b">takt</text><text x="376" y="${ty + 12}" class="vsm-t b">${fr(tk, 1)} s</text></svg>`;
   }
   function render() {
     root.querySelector("[data-intro]").innerHTML = phase === "pick"
@@ -630,9 +631,9 @@ export function mountYamaBalance(root) {
         <text x="${x + w / 2}" y="${y0 + 16}" text-anchor="middle" class="vsm-t s">Étape ${i + 1}</text>`;
     }).join("");
     const ty = y0 - TAKT * sc;
-    root.querySelector("[data-chart]").innerHTML = `<svg viewBox="0 0 380 236" class="cg-svg" role="img" aria-label="Yamazumi : temps de chaque étape empilé par nature de tâche">
+    root.querySelector("[data-chart]").innerHTML = `<svg viewBox="0 0 420 236" class="cg-svg" role="img" aria-label="Yamazumi : temps de chaque étape empilé par nature de tâche">
       <path d="M24 ${y0}H372" stroke="var(--border)" stroke-width="1.5"/>
-      <path d="M24 ${ty}H372" stroke="var(--heading)" stroke-width="2" stroke-dasharray="7 5"/>${bars}<text x="372" y="${ty - 6}" text-anchor="end" class="vsm-t b">takt 60 s</text></svg>`;
+      <path d="M24 ${ty}H372" stroke="var(--heading)" stroke-width="2" stroke-dasharray="7 5"/>${bars}<text x="376" y="${ty - 3}" class="vsm-t b">takt</text><text x="376" y="${ty + 12}" class="vsm-t b">60 s</text></svg>`;
     const sum = tot.reduce((a, b) => a + b, 0);
     root.querySelector("[data-txt]").innerHTML = `<div class="card pr-detail">${[
       `<p style="margin:0">Le goulot est l'étape 4 : <strong>100 s, dont 40 s de NVA</strong>. La ligne sort au mieux 3 600 ÷ 100 = <strong>36 pièces par heure</strong>.

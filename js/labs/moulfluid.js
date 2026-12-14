@@ -122,9 +122,9 @@ export function mountMfHisto(root) {
         <text x="${x + 7}" y="${y0 + 32 + s.t * ssc}" text-anchor="middle" class="vsm-t s">${s.t}</text>`;
     }).join("");
     const ty = y0 - TAKT * sc;
-    chart.innerHTML = `<svg viewBox="0 0 380 270" class="cg-svg" role="img" aria-label="Histogramme : temps de cycle des 9 étapes, stocks et takt time">
+    chart.innerHTML = `<svg viewBox="0 0 420 270" class="cg-svg" role="img" aria-label="Histogramme : temps de cycle des 9 étapes, stocks et takt time">
       <path d="M24 ${y0}H372" stroke="var(--border)" stroke-width="1.5"/>
-      <path d="M24 ${ty}H372" stroke="var(--heading)" stroke-width="2" stroke-dasharray="7 5"/>${bars}${stocks}<text x="372" y="${ty - 5}" text-anchor="end" class="vsm-t b">takt 5,04 s</text>
+      <path d="M24 ${ty}H372" stroke="var(--heading)" stroke-width="2" stroke-dasharray="7 5"/>${bars}${stocks}<text x="376" y="${ty - 3}" class="vsm-t b">takt</text><text x="376" y="${ty + 12}" class="vsm-t b">5,04 s</text>
       <text x="372" y="262" text-anchor="end" class="vsm-t s">stocks en minutes ↓</text><text x="26" y="14" class="vsm-t s">secondes ↑</text></svg>`;
     if (pick === null) { fb.innerHTML = ""; return; }
     const good = pick === g;

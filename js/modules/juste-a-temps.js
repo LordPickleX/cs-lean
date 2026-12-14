@@ -106,13 +106,13 @@ export const module = {
           <div>
             <div class="quote" style="text-align:center;margin-top:0">Takt time = temps de production disponible ÷ nombre d'unités à produire
               <cite>Exemple : 420 min ÷ 21 unités = 20 min par unité, soit 3 unités par heure.</cite></div>
-            <svg viewBox="0 0 320 170" role="img" aria-label="Trois opérations de 15, 24 et 18 minutes face à un takt de 20 minutes" style="width:100%;max-width:340px;display:block;margin:10px auto 0">
+            <svg viewBox="0 0 350 170" role="img" aria-label="Trois opérations de 15, 24 et 18 minutes face à un takt de 20 minutes" style="width:100%;max-width:370px;display:block;margin:10px auto 0">
+              <line x1="24" y1="${140 - 20 * 4.5}" x2="300" y2="${140 - 20 * 4.5}" stroke="var(--amber)" stroke-width="2.5" stroke-dasharray="7 4"/>
               ${[[15, "Opération 1"], [24, "Opération 2"], [18, "Opération 3"]].map(([v, l], i) => `<rect x="${40 + i * 92}" y="${140 - v * 4.5}" width="56" height="${v * 4.5}" rx="5" fill="${v > 20 ? "var(--waste)" : "var(--va)"}"/>
-                <text x="${68 + i * 92}" y="${134 - v * 4.5}" text-anchor="middle" font-family="JetBrains Mono" font-size="12" fill="var(--heading)">${v} min</text>
+                <text x="${68 + i * 92}" y="132" text-anchor="middle" font-family="JetBrains Mono" font-size="12" font-weight="700" fill="#fff">${v} min</text>
                 <text x="${68 + i * 92}" y="158" text-anchor="middle" font-size="11" fill="var(--text-2)">${l}</text>`).join("")}
-              <line x1="24" y1="${140 - 20 * 4.5}" x2="310" y2="${140 - 20 * 4.5}" stroke="var(--amber)" stroke-width="2.5" stroke-dasharray="7 4"/>
-              <text x="310" y="${134 - 20 * 4.5}" text-anchor="end" font-size="11" fill="var(--text-2)">takt = 20 min</text>
-              <text x="${68 + 92}" y="${118 - 24 * 4.5}" text-anchor="middle" font-size="11" font-weight="700" fill="var(--waste)">goulot</text>
+              <text x="304" y="${137 - 20 * 4.5}" font-size="11" fill="var(--text-2)">takt</text><text x="304" y="${151 - 20 * 4.5}" font-size="11" fill="var(--text-2)">20 min</text>
+              <text x="${68 + 92}" y="${132 - 24 * 4.5}" text-anchor="middle" font-size="11" font-weight="700" fill="var(--waste)">goulot</text>
             </svg>
           </div>
         </div>
