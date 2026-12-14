@@ -35,6 +35,9 @@ const moduleLoaders = {
   "six-sigma-intro": () => import("./modules/six-sigma-intro.js"),
   donnees: () => import("./modules/donnees.js"),
   catapulte: () => import("./modules/catapulte.js"),
+  "dmaic-intro": () => import("./modules/dmaic-intro.js"),
+  "fresque-dmaic": () => import("./modules/fresque-dmaic.js"),
+  posture: () => import("./modules/posture.js"),
 };
 
 /* ---------------- Thème ---------------- */
@@ -120,7 +123,7 @@ function renderHome() {
           <a class="btn btn-ghost" href="#/examen">Examen blanc</a>
         </div>
         ${resume ? `<p class="resume-hint muted">Reprendre : <strong>${esc(resume.title)}</strong>${resume.sTitle ? ` · ${esc(resume.sTitle)}` : ""}</p>` : ""}
-        <a class="btn btn-ghost btn-sm hero-list" href="#/parcours">📚 Voir la liste des ${allModules.filter((m) => !m.chapter.locked).length} modules du parcours</a>
+        <a class="btn btn-ghost btn-sm hero-list" href="#/parcours">📚 Voir la liste des ${allModules.filter((m) => !m.chapter.locked && m.status === "available").length} modules du parcours</a>
       </div>
       <div class="card house" style="padding:14px">
         ${houseSVG()}

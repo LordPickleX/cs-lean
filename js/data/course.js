@@ -60,13 +60,13 @@ export const chapters = [
     ],
   },
   {
-    id: "dmaic", num: 7, title: "Projet DMAIC", days: "Jours 6 à 8", locked: true,
+    id: "dmaic", num: 7, title: "Projet DMAIC", days: "Jours 6 à 8",
     pitch: "Conduire un projet de bout en bout et adopter la posture du manager L6S.",
     modules: [
-      { id: "dmaic-intro", title: "Introduction au DMAIC", status: "locked" },
-      { id: "fresque-dmaic", title: "Fresque DMAIC", status: "locked" },
-      { id: "posture", title: "Posture du manager L6S", status: "locked" },
-      { id: "cas-dmaic", title: "Étude de cas DMAIC", status: "locked" },
+      { id: "dmaic-intro", title: "Introduction au DMAIC", status: "available", beta: true, duration: "40 min", summary: "PDCA ou DMAIC, 5 phases et 5 revues, les rôles, un piège par phase et un projet Black Belt mené." },
+      { id: "fresque-dmaic", title: "Fresque DMAIC", status: "available", beta: true, duration: "35 min", summary: "Le jeu de cartes : placer chaque outil, livrable et indicateur dans la bonne phase." },
+      { id: "posture", title: "Posture du manager L6S", status: "available", beta: true, duration: "45 min", summary: "Lever les freins, adapter sa posture à chaque étape et les 10 comportements en situation." },
+      { id: "cas-dmaic", title: "Étude de cas DMAIC", status: "soon", summary: "Le cas des jours 7 et 8 : il arrive avec leurs supports." },
     ],
   },
 ];

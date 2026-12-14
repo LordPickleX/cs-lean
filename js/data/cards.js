@@ -418,8 +418,68 @@ const catapulteC = [
   ["Liste", "De l'atelier au DMAIC", "Define : les CTQ. Measure : la mesure fiabilisée et le round 1. Analyze : plan d'expériences et Ishikawa. Improve : le round 2. Control : la notice."],
 ];
 
+const dmaicC = [
+  ["Liste", "Les 5 phases du DMAIC et leur question", "Define : quel problème, pour qui, avec quels moyens ? Measure : où en est-on, avec quelles données fiables ? Analyze : pourquoi le problème existe-t-il ? Improve : que change-t-on, et est-ce que cela fonctionne ? Control : comment faire durer les gains ?"],
+  ["Liste", "Le livrable clé de chaque phase", "Define : charte, SIPOC, équipe lancée. Measure : situation de référence (KPI, capabilité, niveau sigma). Analyze : causes fondamentales validées. Improve : solutions pilotées et plan de déploiement. Control : standards, plan de contrôle, passage au repreneur."],
+  ["Liste", "Les 5 étapes de Define", "Aligner le projet sur la stratégie ; le formaliser (VOC, SIPOC, charte) ; analyser les parties prenantes ; constituer l'équipe (RACI, plan de communication) ; lancer le projet."],
+  ["Liste", "Les 5 étapes de Measure", "Cartographier le processus ; établir le plan de collecte ; valider le système de mesure (Gage R&R) ; collecter ; établir la base de référence."],
+  ["Liste", "Les 5 étapes d'Analyze", "Analyser le processus (goulot, Pareto) ; identifier les causes (Ishikawa) ; analyses statistiques (régression, tests, plans d'expériences) ; valider les causes ; choisir celles à traiter."],
+  ["Liste", "Les 5 étapes d'Improve", "Générer des idées ; rechercher les solutions optimales (Pugh) ; pilote et validation des gains ; plan de déploiement (AMDEC) ; mise en œuvre."],
+  ["Liste", "Les 5 étapes de Control", "Standardiser (standard, poka-yoke) ; déployer (formation, communication) ; plan de contrôle ; capitaliser (duplication) ; transmettre et célébrer."],
+  ["Liste", "Les 5 rôles d'un projet DMAIC", "Sponsor ; Champion ; Black Belt ou Green Belt ; l'équipe ; le repreneur."],
+  ["Piège", "Le piège de Define", "Mal lancer le projet : objectifs flous, priorité qui n'en est pas une, sponsor absent ou solution déjà imposée. Mieux vaut arrêter avant l'échec."],
+  ["Piège", "Le piège de Measure", "Se tromper sur les symptômes : données théoriques, hypothèses jamais confrontées au terrain, système de mesure non maîtrisé."],
+  ["Piège", "Le piège d'Analyze", "Se tromper de diagnostic : conclusions hâtives, causes managériales ignorées, élan vers les solutions trop tôt."],
+  ["Piège", "Le piège d'Improve", "Des idées inefficaces : solution imposée, faux consensus, pensée de groupe, idées irréalistes. On peut encore annuler des actions."],
+  ["Piège", "Le piège de Control", "Devoir tout recommencer : plan d'actions résiduel énorme, gains annoncés mais non mesurés, projet clos malgré de mauvais résultats."],
+  ["Situation", "« Le problème : il nous faut un nouveau logiciel »", "À reformuler : en Define, le problème est précis, mesurable, sans cause ni solution supposée."],
+  ["Règle", "Durée d'un projet DMAIC", "6 à 9 mois environ, soit 1 à 2 mois par phase."],
+];
+const fresqueC = [
+  ["Notion", "Le but de la fresque DMAIC", "Placer chaque carte (livrable, outil, indicateur, revue) dans la bonne phase, pour voir à quoi sert chaque outil et à quel moment."],
+  ["Règle", "Une carte peut servir plusieurs fois", "Un outil change de rôle selon la phase : on le pose dans chaque phase où il sert."],
+  ["Liste", "Les cartes typiques de Define", "Charte de projet, VOC, CTQ, SIPOC, RACI, plan de communication, périmètre, parties prenantes, matrice de sélection de projet."],
+  ["Liste", "Les cartes typiques de Measure", "Cartographie (VSM), spaghetti, plan et fiche de collecte, échantillonnage, Gage R&R, histogramme, test de normalité, capabilité, niveau sigma, takt time, lead time."],
+  ["Liste", "Les cartes typiques d'Analyze", "Pareto, 5 pourquoi, Ishikawa, matrice de cause à effet, dispersion, régression, tests d'hypothèse, plans d'expériences, goulot."],
+  ["Liste", "Les cartes typiques d'Improve", "Brainstorming, matrice de Pugh, pilote, AMDEC, plan de déploiement, SMED, kanban, flux tiré, 5S, poka-yoke, andon, management visuel."],
+  ["Liste", "Les cartes typiques de Control", "Plan de contrôle, cartes de contrôle (MSP), standard, management visuel, plan d'action résiduel, retour d'expérience, célébration."],
+  ["Comparer", "La capabilité en Measure et en Control", "En Measure, elle décrit l'état de départ ; en Control, elle prouve le gain."],
+  ["Comparer", "Le management visuel en Improve et en Control", "En Improve, il accompagne la nouvelle organisation ; en Control, il fait tenir le standard dans la durée."],
+  ["Situation", "Le brainstorming : quelles phases ?", "Measure, Analyze, Improve et Control : causes possibles, idées de solutions, risques de retour en arrière."],
+  ["Règle", "Analyze démontre, Improve agit", "Une cause se prouve avec les données (tests, régression, plans d'expériences) ; on agit ensuite avec les outils Lean (kanban, SMED, 5S, poka-yoke, andon)."],
+  ["Règle", "Quand le projet est-il fini ?", "Pas quand la solution est en place : Control ancre les gains (standard, plan de contrôle, cartes de contrôle, plan d'action résiduel, retour d'expérience)."],
+  ["Situation", "Gage R&R : quelle phase ?", "Measure : on valide le système de mesure avant de collecter."],
+  ["Situation", "AMDEC : quelle phase ?", "Improve : recenser les défaillances possibles avant de déployer la solution."],
+  ["Situation", "SIPOC : quelle phase ?", "Define : cadrer le processus à haut niveau."],
+  ["Situation", "Diagramme d'Ishikawa : quelle phase ?", "Measure pour lister les causes possibles et savoir quoi collecter ; Analyze pour les trier et les confirmer."],
+];
+const postureC = [
+  ["Règle", "Pourquoi soigner la posture ?", "Sans management Lean, les gains des projets retombent : la posture du manager fait leur pérennité."],
+  ["Liste", "Les 10 comportements (1 à 5)", "1 Chercher comment on peut ; 2 partir des faits observés et mesurés ; 3 viser des résultats concrets ; 4 ne pas attendre la perfection ; 5 écarter ce qui nuit à l'intérêt général."],
+  ["Liste", "Les 10 comportements (6 à 10)", "6 Faire confiance au collectif ; 7 bien faire du premier coup et corriger tout de suite ; 8 demander cinq fois pourquoi ; 9 voir dans les difficultés des occasions de progresser ; 10 améliorer en permanence."],
+  ["Règle", "Répondre à un frein", "Écouter la peur derrière la phrase, puis répondre avec un fait ou une question, en 30 secondes, pas avec un discours."],
+  ["Liste", "Les 8 familles de freins", "Manque de temps ; réticence au changement ; caractère abstrait ; peur de la baisse des effectifs ; crainte de travail supplémentaire ; pas de perception de l'intérêt ; manque de méthode ; peur du flicage."],
+  ["Situation", "« Je n'ai déjà pas le temps. »", "Chiffrer le temps perdu, libérer avant d'ajouter, commencer petit, des créneaux courts sur le temps de travail."],
+  ["Situation", "« On travaille déjà bien, pourquoi changer ? »", "Partir des faits (écart avec l'attente du client), valoriser l'existant, associer l'équipe dès Define."],
+  ["Situation", "« C'est trop conceptuel pour moi. »", "Prendre un cas concret de l'équipe, le rendre visible (post-it, cartographie), faire pratiquer."],
+  ["Situation", "« On va réduire les effectifs. »", "Écouter la peur sans promettre ce que l'on ne maîtrise pas ; le sponsor se positionne dès la charte ; dire l'objectif : charge, qualité de vie, service."],
+  ["Situation", "« Encore un truc en plus. »", "Dire ce qui s'arrête en contrepartie, chiffrer l'effort et le gain, formaliser le minimum avec les opérateurs."],
+  ["Situation", "« Je ne vois pas l'intérêt. »", "Adapter l'argument à l'interlocuteur, montrer l'écart avec les données du site, tester petit."],
+  ["Situation", "« Je ne sais pas par où commencer. »", "Donner le chemin (DMAIC), prioriser un seul problème, avancer avec un Belt, former juste avant le besoin."],
+  ["Situation", "« C'est pour nous surveiller. »", "Observer le processus, pas la personne ; restituer d'abord à l'équipe ; dire ce que l'on fera, et ne fera pas, des observations."],
+  ["Liste", "La posture en amont de la démarche", "Clarté et assertivité : communiquer, montrer l'exemple, anticiper les objections, savoir dire oui ou non."],
+  ["Liste", "La posture pendant l'observation du terrain", "Expliquer la finalité, parler d'irritants, valoriser les bonnes pratiques ; pas de flicage, restituer sans langue de bois."],
+  ["Liste", "La posture pendant la collecte", "Collecte ouverte et menée ensemble ; pas de communication hâtive avant la fin de l'étude."],
+  ["Liste", "La posture pendant l'analyse", "Exigeant, factuel, bienveillant ; écouter les idées sans filtre ; accepter les observations sans les interpréter."],
+  ["Liste", "La posture pendant l'amélioration", "Ne rien imposer ; faire émerger les solutions des collaborateurs ; expliquer les pistes non retenues."],
+  ["Liste", "La posture pendant le plan d'actions", "Maintenir l'énergie : plan rédigé par l'équipe, quick wins valorisés, essoufflement détecté tôt."],
+  ["Liste", "La posture à l'évaluation à 3 mois", "Mesurer l'ancrage, rebondir, communiquer sur les succès ; le plan d'actions évolue."],
+  ["Situation", "On débat des causes sans être allé voir", "Comportements n°2 et n°8 : suspendre le débat, aller observer et mesurer, puis reprendre."],
+  ["Situation", "Un défaut noté « pour plus tard » sur le pilote", "Comportement n°7 : le traiter maintenant, chercher sa cause, standardiser."],
+];
+
 export const extraCards = [
   ...trs.map(([kind, front, back], i) => ({ id: `trs-x${i}`, theme: "trs-tpm", kind, front, back })),
-  ...[["origines", origines], ["maison", maison], ["juste-a-temps", jat], ["jidoka", jidoka], ["5s", cinqS], ["standard", standard], ["routines", routines], ["pdca", pdca], ["a3", a3], ["smed", smed], ["sipoc", sipocC], ["vsm", vsmC], ["takt-goulot", taktC], ["cas-vsm", casC], ["stats", statsC], ["six-sigma-intro", sixSigmaC], ["donnees", donneesC], ["catapulte", catapulteC]]
+  ...[["origines", origines], ["maison", maison], ["juste-a-temps", jat], ["jidoka", jidoka], ["5s", cinqS], ["standard", standard], ["routines", routines], ["pdca", pdca], ["a3", a3], ["smed", smed], ["sipoc", sipocC], ["vsm", vsmC], ["takt-goulot", taktC], ["cas-vsm", casC], ["stats", statsC], ["six-sigma-intro", sixSigmaC], ["donnees", donneesC], ["catapulte", catapulteC], ["dmaic-intro", dmaicC], ["fresque-dmaic", fresqueC], ["posture", postureC]]
     .flatMap(([theme, list]) => list.map(([kind, front, back], i) => ({ id: `${theme}-x${i}`, theme, kind, front, back }))),
 ];

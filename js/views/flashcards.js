@@ -13,7 +13,7 @@ const saveBoxes = (b) => { try { localStorage.setItem(KEY, JSON.stringify(b)); }
 
 // Thèmes = modules du cours (hors parties verrouillées) + formules.
 const themeList = [
-  ...chapters.filter((c) => !c.locked).flatMap((c) => c.modules.map((m) => ({ id: m.id, label: m.title, chapter: c.num }))),
+  ...chapters.filter((c) => !c.locked).flatMap((c) => c.modules.filter((m) => m.status === "available").map((m) => ({ id: m.id, label: m.title, chapter: c.num }))),
   { id: "formules", label: "Formules et métriques", chapter: 0 },
 ];
 

@@ -165,13 +165,14 @@ const PITFALLS = [
   ["Un Check réduit à « objectif atteint ? »", "Constater le résultat sans expliquer l'écart.", "Comparer au prévu, et chercher pourquoi quand l'écart persiste."],
   ["Oublier l'Act", "Aucun standard, aucun partage : le gain se perd.", "Standardiser, partager, et décider : adopter, adapter ou abandonner."],
 ];
-export function mountPitfalls(root) {
+// items : [titre, description, réflexe, étiquette ?] (HTML autorisé dans la description et le réflexe).
+export function mountPitfalls(root, { title = "Cinq pièges classiques du PDCA", intro = "Touche un piège pour découvrir le bon réflexe.", items = PITFALLS } = {}) {
   root.innerHTML = `
-    <div class="lab-head"><span class="tag">Cartes</span><h3>Cinq pièges classiques du PDCA</h3></div>
-    <p class="muted">Touche un piège pour découvrir le bon réflexe.</p>
-    <div class="pit-grid">${PITFALLS.map(([t, d, r], i) => `
+    <div class="lab-head"><span class="tag">Cartes</span><h3>${esc(title)}</h3></div>
+    <p class="muted">${intro}</p>
+    <div class="pit-grid">${items.map(([t, d, r, lab], i) => `
       <button class="pit" data-i="${i}" aria-pressed="false">
-        <span class="pit-face pit-front"><span class="eyebrow" style="color:var(--waste)">Piège ${i + 1}</span><strong>${t}</strong><small>${d}</small><span class="pit-tap">Le réflexe ↻</span></span>
+        <span class="pit-face pit-front"><span class="eyebrow" style="color:var(--waste)">${lab || `Piège ${i + 1}`}</span><strong>${t}</strong><small>${d}</small><span class="pit-tap">Le réflexe ↻</span></span>
         <span class="pit-face pit-back"><span class="eyebrow">Le réflexe</span><strong>${r}</strong></span>
       </button>`).join("")}</div>`;
   root.querySelector(".pit-grid").addEventListener("click", (e) => {
