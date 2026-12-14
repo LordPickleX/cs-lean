@@ -355,7 +355,7 @@ async function renderModule(id, params = new URLSearchParams()) {
     entries.forEach((e) => {
       if (!e.isIntersecting) return;
       const sid = e.target.dataset.sec;
-      if (sid === current && store.last()?.s === sid) return;
+      if (sid === current && store.last()?.s === sid && seen.has(sid)) return;
       current = sid;
       const k = S.findIndex((x) => x.id === sid);
       store.setLast(id, sid, S[k]?.title);
