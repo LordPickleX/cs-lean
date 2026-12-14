@@ -505,10 +505,14 @@ export function mountPceCalc(root) {
   const upd = () => {
     const k = U.find((x) => x[0] === u.value)[1], ltS = +lt.value * k, p = (100 * +va.value) / Math.max(1, ltS);
     root.querySelector("[data-out]").innerHTML = `${fr(p, p < 0.1 ? 3 : 2)} %<small>PCE = Σ VA ÷ lead time</small>`;
-    root.querySelector("[data-note]").innerHTML = `Lead time converti : ${fr(+lt.value, 2)} × ${fr(k)} = <strong>${fr(ltS)} s</strong>.
-      Sans conversion, on obtiendrait ${fr((100 * +va.value) / Math.max(0.01, +lt.value))} % : un résultat absurde.`;
+    const raw = (100 * +va.value) / Math.max(0.01, +lt.value), unit = U.find((x) => x[0] === u.value)[2];
+    const over = p > 100 ? ` <strong>Attention : ${fr(p, 0)} % est impossible.</strong> Le lead time ne peut pas être plus court que le temps VA qu'il contient : vérifie les valeurs.` : "";
+    root.querySelector("[data-note]").innerHTML = k === 1
+      ? `Lead time déjà en secondes, comme le temps VA : aucune conversion, on divise directement.${over}`
+      : `Lead time converti : ${fr(+lt.value, 2)} × ${fr(k)} = <strong>${fr(ltS)} s</strong>.
+        Sans conversion (en divisant par ${fr(+lt.value, 2)} ${unit}), on obtiendrait ${fr(raw, raw < 1 ? 2 : 0)} % : un résultat ${fr(k)} fois trop grand${raw > 100 ? ", et absurde puisqu'il dépasse 100 %" : ""}.${over}`;
   };
-  [va, lt, u].forEach((x) => x.addEventListener("input", upd)); upd();
+  [va, lt, u].forEach((x) => { x.addEventListener("input", upd); x.addEventListener("change", upd); }); upd();
 }
 
 /* =====================================================================
