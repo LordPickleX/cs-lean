@@ -21,14 +21,14 @@ function twoDesksSVG() {
 }
 // Justesse et précision : les quatre cibles.
 function targetsSVG() {
-  const T = [["Juste et précis", 0, 0, 3], ["Précis, pas juste", 13, -11, 3], ["Juste, pas précis", 0, 0, 14], ["Ni juste ni précis", -10, 12, 13]];
+  const T = [[["Juste", "et précis"], 0, 0, 3], [["Précis,", "pas juste"], 13, -11, 3], [["Juste,", "pas précis"], 0, 0, 14], [["Ni juste", "ni précis"], -10, 12, 13]];
   const pts = [[0.2, 0.5], [-0.6, -0.3], [0.7, -0.6], [-0.3, 0.8], [0.5, 0.1], [-0.8, 0.4], [0.1, -0.9]];
-  return `<svg viewBox="0 0 360 112" class="cg-svg" role="img" aria-label="Quatre cibles : justesse et précision">
+  return `<svg viewBox="0 0 360 126" class="cg-svg" role="img" aria-label="Quatre cibles : justesse et précision">
     ${T.map(([l, dx, dy, sp], i) => {
       const cx = 45 + i * 90, cy = 46;
       return `${[34, 22, 10].map((r, k) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${k === 2 ? "var(--va-soft)" : "none"}" stroke="var(--border)" stroke-width="1.5"/>`).join("")}
         ${pts.map(([a, b]) => `<circle cx="${cx + dx + a * sp}" cy="${cy + dy + b * sp}" r="3" fill="var(--waste)"/>`).join("")}
-        <text x="${cx}" y="102" text-anchor="middle" class="vsm-t s">${l}</text>`;
+        <text x="${cx}" y="100" text-anchor="middle" class="vsm-t s">${l[0]}</text><text x="${cx}" y="116" text-anchor="middle" class="vsm-t s">${l[1]}</text>`;
     }).join("")}</svg>`;
 }
 
